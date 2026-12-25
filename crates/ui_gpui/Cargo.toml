@@ -1,0 +1,23 @@
+[package]
+name = "ui_gpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "stochogram"
+path = "src/main.rs"
+
+[dependencies]
+app.workspace = true
+chrono.workspace = true
+domain.workspace = true
+gpui.workspace = true
+# GPUI 0.3 compiles Metal shaders with the Xcode Metal Toolchain by default.
+# Runtime shader compilation uses the OS Metal compiler instead, which keeps a
+# clean macOS install free of an extra multi-gigabyte Xcode component.
+# font-kit supplies system font loading and glyph rasterization on macOS;
+# without it the macOS backend intentionally renders no text.
+gpui_platform = { workspace = true, features = ["runtime_shaders", "font-kit"] }
+scheduler.workspace = true
+unicode-segmentation.workspace = true

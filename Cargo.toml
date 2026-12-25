@@ -1,0 +1,37 @@
+[workspace]
+members = [
+    "crates/domain",
+    "crates/scheduler",
+    "crates/formats",
+    "crates/app",
+    "crates/ui_gpui",
+]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+app = { path = "crates/app" }
+chrono = { version = "0.4.41", features = ["serde"] }
+domain = { path = "crates/domain" }
+formats = { path = "crates/formats" }
+gpui = "=0.3.0"
+gpui_platform = "=0.3.0"
+scheduler = { path = "crates/scheduler" }
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+tempfile = "3.20.0"
+thiserror = "2.0.12"
+unicode-segmentation = "1.12.0"
+
+[profile.dev]
+opt-level = 0
+debug = 1
+
+# GPUI is substantially more pleasant to use while developing when its
+# dependencies are optimised, even if the workspace crates are not.
+[profile.dev.package."*"]
+opt-level = 2
