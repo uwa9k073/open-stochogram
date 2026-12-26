@@ -35,7 +35,7 @@ actions!(
     ]
 );
 
-pub fn bind_text_input_keys(cx: &mut App) {
+pub(crate) fn bind_text_input_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("backspace", Backspace, Some("TextInput")),
         KeyBinding::new("delete", Delete, Some("TextInput")),

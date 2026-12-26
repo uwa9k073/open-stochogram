@@ -5,10 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono.workspace = true
 domain.workspace = true
+quick-xml.workspace = true
+roxmltree.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+yaml_serde.workspace = true
 
 [dev-dependencies]
 chrono.workspace = true

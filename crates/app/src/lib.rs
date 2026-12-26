@@ -12,7 +12,7 @@ use domain::{
     AssignmentId, CalendarId, ConstraintType, DependencyId, DependencyType, Project, Resource,
     ResourceId, ResourceKind, Task, TaskId, ValidationErrors,
 };
-use formats::{FormatError, load, save_native_atomic};
+use formats::{FormatError, load, save_atomic};
 use scheduler::{Schedule, ScheduleError, schedule};
 use thiserror::Error;
 
@@ -206,7 +206,7 @@ impl Document {
         })
     }
 
-    /// Opens a native project file and calculates its schedule.
+    /// Opens a supported project file and calculates its schedule.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, AppError> {
         let path = path.as_ref();
         let project = load(path)?;
@@ -262,9 +262,12 @@ impl Document {
     }
 
     /// Saves atomically to `path`; the document path becomes `path` on success.
+    ///
+    /// The destination extension selects the format: `.stochogram` / `.json`,
+    /// `.yaml` / `.yml`, or MS Project XML `.xml`.
     pub fn save_as(&mut self, path: impl AsRef<Path>) -> Result<(), AppError> {
         let path = path.as_ref().to_path_buf();
-        save_native_atomic(&path, &self.project)?;
+        save_atomic(&path, &self.project)?;
         self.saved_snapshot = Some(self.project.clone());
         self.path = Some(path);
         Ok(())
@@ -754,7 +757,7 @@ mod tests {
         assert!(doc.is_dirty());
 
         // Saving to an unsupported extension fails before touching files.
-        let bad = dir.path().join("plan.xml");
+        let bad = dir.path().join("plan.mpp");
         let error = doc.save_as(&bad).unwrap_err();
         assert!(matches!(error, AppError::Format(_)));
         assert_eq!(fs::read(&path).unwrap(), saved_bytes);
@@ -817,5 +820,38 @@ mod tests {
         let error = doc.apply(Command::SetProjectName("  ".into())).unwrap_err();
         assert!(matches!(error, AppError::Validation(_)));
         assert_eq!(doc.project().name, "Plan");
+    }
+
+    #[test]
+    fn open_and_save_supported_formats_dispatch_by_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut doc = document_with_tasks();
+        let resource = doc.add_default_work_resource("Alice").unwrap();
+        doc.apply(Command::AddAssignment {
+            task_id: TaskId(1),
+            resource_id: resource,
+            units_percent: 50,
+        })
+        .unwrap();
+        for name in ["plan.json", "plan.yaml", "plan.yml", "plan.xml"] {
+            let path = dir.path().join(name);
+            doc.save_as(&path).unwrap();
+            assert!(!doc.is_dirty());
+            assert_eq!(doc.path(), Some(path.as_path()));
+            let reopened = Document::open(&path).unwrap();
+            assert_eq!(reopened.project(), doc.project(), "mismatch for {name}");
+            assert_eq!(reopened.schedule(), doc.schedule());
+        }
+    }
+
+    #[test]
+    fn legacy_mpp_open_fails_without_modifying_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("legacy.mpp");
+        fs::write(&path, b"not touched").unwrap();
+        let error = Document::open(&path).unwrap_err();
+        assert!(matches!(error, AppError::Format(_)));
+        assert!(error.to_string().contains(".mpp"));
+        assert_eq!(fs::read(&path).unwrap(), b"not touched");
     }
 }
