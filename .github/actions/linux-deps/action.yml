@@ -1,0 +1,32 @@
+name: Install Linux dependencies
+description: Install native libraries required to build and run GPUI on Ubuntu
+
+runs:
+  using: composite
+  steps:
+    - name: Install system packages
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          if sudo apt-get update; then
+            break
+          fi
+          if [[ "$attempt" -eq 3 ]]; then
+            echo "apt-get update failed after $attempt attempts" >&2
+            exit 1
+          fi
+          sleep 15
+        done
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          build-essential \
+          libfontconfig-dev \
+          libgl1-mesa-dri \
+          libwayland-dev \
+          libx11-xcb-dev \
+          libxcb-randr0-dev \
+          libxcb-xfixes0-dev \
+          libxkbcommon-dev \
+          libxkbcommon-x11-dev \
+          libvulkan1 \
+          mesa-vulkan-drivers \
+          pkg-config

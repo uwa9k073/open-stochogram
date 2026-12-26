@@ -10,7 +10,7 @@ scheduler  — расчёт расписания, загрузки ресурс�
 formats    — .stochogram/.json/.yaml/.xml, миграции, атомарное чтение/сохранение
 app        — документ, команды, undo/redo, dirty-состояние
 cli        — разбор аргументов и headless-команды check/export
-ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бинарник stochogram
+ui_gpui    — десктопный интерфейс на GPUI 0.3.0, smoke-режим и бинарник stochogram
 ```
 
 Зависимости направлены только вниз: `ui_gpui → cli → app → formats/scheduler → domain`.
@@ -145,6 +145,8 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бин
 Крейт не зависит от GPUI и содержит `parse_command` и `run`:
 
 - `stochogram [PROJECT]` → запуск GUI (обрабатывается в `ui_gpui`);
+- `stochogram smoke [PROJECT]` → GUI smoke-проверка (обрабатывается в
+  `ui_gpui`);
 - `stochogram check <PROJECT>` → `Document::open`, расчёт и печать сводки;
 - `stochogram export <INPUT> <OUTPUT>` → открыть, проверить расписание,
   сохранить в формат по расширению выхода (атомарно);
@@ -152,11 +154,13 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бин
 
 Ошибки аргументов возвращают код 2, ошибки выполнения — код 1. Бинарник
 `stochogram` в `ui_gpui` сначала вызывает `cli::parse_command`, а GUI
-запускает только для `Command::Gui`.
+запускает для `Command::Gui` и `Command::Smoke`; `cli::run` отклоняет
+GUI-команды как headless-неприменимые.
 
 ## 7. UI (`crates/ui_gpui`)
 
-- Один бинарник `stochogram`; запуск: `cargo run -p ui_gpui [path]`.
+- Один бинарник `stochogram`; запуск: `cargo run -p ui_gpui [path]`,
+  smoke-проверка: `cargo run -p ui_gpui -- smoke [path]`.
 - Окно 1440×900 (минимум 1040×640). При старте получает фокус; заголовок
   содержит `*`, когда документ не сохранён.
 - Toolbar: поле пути, Open…, Load, Save, Save As…, New, Recent, Undo, Redo;
@@ -195,6 +199,7 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бин
   ```
   crates/ui_gpui/src/
     main.rs          точка входа, окно, headless-диспетчер, on_window_should_close
+    smoke.rs         GUI smoke-режим (3 кадра, проверка композитора и проекта)
     app.rs           AppView: документ, выделение, поля, вкладки, undo/redo
     actions.rs       actions! и привязки горячих клавиш
     formatting.rs    парсеры дат/чисел и форматирование значений
@@ -237,6 +242,23 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бин
   С ним используется стандартный `.SystemUIFont`, отдельное семейство шрифтов
   задавать не нужно.
 
+### Особенности GPUI 0.3.0 на Linux
+
+- В `crates/ui_gpui/Cargo.toml` для `gpui_platform` включены фичи `x11` и
+  `wayland` (на других ОС они не компилируются). GPUI выбирает Wayland при
+  заданном `WAYLAND_DISPLAY`, иначе X11 при заданном `DISPLAY`, иначе
+  автоматически переходит в headless-режим.
+- Smoke-режим (`smoke.rs`) на Linux считает headless-режим ошибкой и при
+  заданной переменной `STOCHOGRAM_SMOKE_COMPOSITOR` (`X11`/`Wayland`,
+  регистр не важен) сверяет её с `App::compositor_name()`.
+- Smoke открывает настоящее окно `AppView` с `fixtures/smoke.stochogram`,
+  активирует его через `Window::activate_window()` (на macOS GPUI приостанавливает
+  display link для перекрытого окна), планирует три кадра через
+  `Window::on_next_frame`, печатает сводку и закрывает окно. Сторожевой поток
+  завершает процесс с кодом 1 через 60 секунд, если финальный кадр не
+  наступил; ошибки печатаются с немедленным `exit(1)`, потому что macOS
+  завершает процесс изнутри `NSApplication.terminate` без возврата из `run`.
+
 ## 8. Тестирование
 
 - `domain`: 9 unit-тестов.
@@ -252,5 +274,35 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бин
   цикл ограничений, недавние проекты).
 
 Всего 78 тестов; `cargo fmt --all --check`,
-`cargo test --workspace` и `cargo clippy --workspace --all-targets` проходят
+`cargo test --locked --workspace`,
+`cargo clippy --locked --workspace --all-targets -- -D warnings` и
+`RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps` проходят
 без предупреждений.
+
+## 9. CI и smoke-тесты
+
+Workflow `.github/workflows/ci.yml` (триггеры: push в `develop`/`main`,
+`pull_request`, `workflow_dispatch`) содержит задания:
+
+- `fmt`: `cargo fmt --all --check`;
+- `clippy`: Linux-зависимости, Clippy по всему workspace с `-D warnings` и
+  сборка rustdoc с `-D warnings`;
+- `test`: матрица Ubuntu 22.04, macOS 15, Windows 2022 —
+  `cargo test --locked --workspace`;
+- `smoke`: матрица Windows, macOS, Linux X11 и Linux Wayland —
+  `cargo build --locked -p ui_gpui` и
+  `stochogram smoke fixtures/smoke.stochogram`.
+
+Для Linux используется композитное действие `.github/actions/linux-deps`
+(системные библиотеки GPUI, Mesa/Vulkan, pkg-config) и
+`.github/scripts/smoke-linux.sh`: X11 запускается в Xvfb 1600×1000, Wayland —
+в Sway с headless-бэкендом и программным рендерером pixman; скрипт задаёт
+`STOCHOGRAM_SMOKE_COMPOSITOR`, ждёт сокет композитора, ограничивает запуск
+таймаутом и печатает лог композитора при ошибке. Версия Rust зафиксирована в
+`rust-toolchain.toml` (`1.100.1`), в CI используется `dtolnay/rust-toolchain`
+с той же версией и `Swatinem/rust-cache`.
+
+Локально smoke-команда запускается как
+`cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram`; на Linux
+требуется `DISPLAY` (X11) или `WAYLAND_DISPLAY` (Wayland). Подробности для
+контрибьюторов — в `CONTRIBUTING.md`.

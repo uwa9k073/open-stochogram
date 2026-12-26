@@ -5,6 +5,7 @@ mod constants;
 mod formatting;
 mod gantt;
 mod recent;
+mod smoke;
 #[cfg(test)]
 mod tests;
 
@@ -64,6 +65,12 @@ fn main() {
     };
     match command {
         cli::Command::Gui { path } => run_app(path),
+        cli::Command::Smoke { path } => {
+            if let Err(error) = smoke::run(path) {
+                eprintln!("error: {error}");
+                std::process::exit(1);
+            }
+        }
         command => match cli::run(&command) {
             Ok(output) => println!("{output}"),
             Err(error) => {

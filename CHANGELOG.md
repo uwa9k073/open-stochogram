@@ -7,6 +7,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- **CI (GitHub Actions)**: workflow `.github/workflows/ci.yml` с проверками
+  форматирования, Clippy и rustdoc (`-D warnings`), тестами workspace на
+  Ubuntu 22.04, macOS 15 и Windows 2022, а также GUI smoke-тестами на Windows,
+  macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman).
+- **GUI smoke-режим**: команда `stochogram smoke [PROJECT]` открывает главное
+  окно, загружает проект, рисует три кадра и закрывается; на Linux требует
+  оконный сервер и проверяет бэкенд через `STOCHOGRAM_SMOKE_COMPOSITOR`
+  (`X11`/`Wayland`). Для CI добавлены фикстура `fixtures/smoke.stochogram`,
+  композитное действие установки Linux-зависимостей и
+  `.github/scripts/smoke-linux.sh`.
+- **Linux-бэкенды GPUI**: в `ui_gpui` включены фичи `x11` и `wayland`
+  `gpui_platform`, чтобы один бинарник работал под обоими композиторами.
+- **Документация проекта**: `CONTRIBUTING.md`, `SECURITY.md`,
+  `CODE_OF_CONDUCT.md`, `rust-toolchain.toml` (Rust 1.100.1) и
+  `.editorconfig`; README дополнен бейджем CI, зависимостями Linux, smoke и
+  описанием workflow; обновлён `docs/architecture.md`.
+
 ## [0.2.0] — 2026-12-26
 
 ### Added
