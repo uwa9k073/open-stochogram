@@ -1,0 +1,53 @@
+use gpui::{Context, FontWeight, div, prelude::*, px, rgb};
+
+use crate::app::{AppView, Tab};
+use crate::constants::HEADER_HEIGHT;
+
+impl AppView {
+    pub(crate) fn render_inspector(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let body = if self.tab == Tab::Gantt {
+            self.render_task_inspector(cx)
+        } else {
+            self.render_resource_inspector(cx)
+        };
+        div()
+            .w(px(340.))
+            .flex_shrink_0()
+            .h_full()
+            .flex()
+            .flex_col()
+            .bg(rgb(0xFFFFFF))
+            .border_l_1()
+            .border_color(rgb(0xE2E8F0))
+            .child(
+                div()
+                    .h(px(HEADER_HEIGHT))
+                    .flex()
+                    .items_center()
+                    .px_3()
+                    .bg(rgb(0xEEF2F7))
+                    .border_b_1()
+                    .border_color(rgb(0xD8DEE8))
+                    .text_size(px(11.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(0x475569))
+                    .child(if self.tab == Tab::Gantt {
+                        "PROJECT & TASK INSPECTOR"
+                    } else {
+                        "RESOURCE INSPECTOR"
+                    }),
+            )
+            .child(
+                div()
+                    .id("inspector-scroll")
+                    .flex_1()
+                    .min_h(px(0.))
+                    .overflow_y_scroll()
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(body),
+            )
+    }
+}

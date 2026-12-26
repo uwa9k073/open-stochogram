@@ -7,13 +7,14 @@ Workspace разделён на независимые крейты:
 ```
 domain     — модель проекта, календари, задачи, ресурсы, связи, валидация
 scheduler  — расчёт расписания, загрузки ресурсов, критического пути
-formats    — нативный формат .stochogram, атомарное чтение/сохранение
+formats    — .stochogram/.json/.yaml/.xml, миграции, атомарное чтение/сохранение
 app        — документ, команды, undo/redo, dirty-состояние
-ui_gpui    — десктопный интерфейс на GPUI 0.3.0
+cli        — разбор аргументов и headless-команды check/export
+ui_gpui    — десктопный интерфейс на GPUI 0.3.0 и бинарник stochogram
 ```
 
-Зависимости направлены только вниз: `ui_gpui → app → formats/scheduler → domain`.
-Планировщик и формат не знают о UI.
+Зависимости направлены только вниз: `ui_gpui → cli → app → formats/scheduler → domain`.
+Планировщик и формат не знают о UI; `cli` также не зависит от GPUI.
 
 ## 2. Домен (`crates/domain`)
 
@@ -52,22 +53,75 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0
   false`, резерв `None`, `critical_path` пуст. Это осознанное ограничение
   однокалендарного обратного прохода.
 
-## 4. Формат (`crates/formats`)
+## 4. Форматы (`crates/formats`)
 
-Нативный файл `.stochogram` — JSON-конверт:
+Формат определяется по расширению (регистр не важен):
+
+| Расширение | Модуль | Содержимое |
+| --- | --- | --- |
+| `.stochogram` | `lib.rs` | нативный JSON-конверт, `format: "open-stochogram"` |
+| `.json` | `lib.rs` | тот же версионируемый конверт в JSON |
+| `.yaml`, `.yml` | `lib.rs` (yaml_serde) | тот же версионируемый конверт в YAML |
+| `.xml` | `msproject.rs` | MS Project XML (MSPDI) |
+| `.pod` | `msproject.rs` + `lib.rs` | импорт ProjectLibre 1.5.5+ (встроенный MSPDI) |
+
+Конверт JSON/YAML:
 
 ```json
 { "format": "open-stochogram", "version": 1, "project": { ... } }
 ```
 
-- `parse`/`load` проверяют тег формата, версию, расширение и валидируют проект.
-- `save_native_atomic` сначала сериализует и валидирует данные в памяти, затем
-  создаёт родительские каталоги, пишет `<файл>.tmp` в той же директории,
-  вызывает `sync_all` и переименовывает поверх цели. При ошибке `.tmp`
-  удаляется, существующий файл не изменяется.
-- Неподдерживаемое расширение (`.pod`, `.xml`, `.mpp` и т. п.) даёт
-  `FormatError::UnsupportedExtension` до любой записи.
-- Round-trip и обработка ошибок покрыты 8 тестами.
+- `parse`/`parse_yaml` проверяют тег `format`, целочисленную `version` и
+  валидируют проект; `parse_yaml` использует тот же разбор конверта.
+- **Политика совместимости и миграции** (`migrations.rs`):
+  - читатель принимает версии не выше `FORMAT_VERSION` (`1`);
+  - будущая версия отклоняется с `FormatError::UnsupportedVersion` до
+    десериализации проекта;
+  - каждая старая версия преобразуется по шагам: v0 (сырой объект проекта без
+    конверта) → v1 (конверт с `format`/`version`);
+  - новые необязательные поля внутри версии используют `#[serde(default)]`,
+    поэтому старые v1-файлы без коллекций `resources`/`assignments`/
+    `dependencies` продолжают загружаться.
+- **MS Project XML** (`msproject.rs`): namespace
+  `http://schemas.microsoft.com/project`, root `<Project>`. Маппинг:
+  - иерархия — по `OutlineLevel` в порядке документа; задачи с детьми
+    становятся суммарными (`duration_minutes = None`);
+  - `ConstraintType`: 0/1 → ASAP (ALAP не представлен в домене), 2 → MSO,
+    3 → MFO, 4 → SNET, 5 → SNLT, 6 → FNET, 7 → FNLT;
+  - `PredecessorLink.Type`: 0 → FF, 1 → FS, 2 → SF, 3 → SS; `LinkLag` в
+    десятых минуты, поэтому лаг хранится в минутах (`LinkLag / 10`);
+  - `Resource.Type`: 0 → `Material`, 1 → `Work`; `MaxUnits` и
+    `Assignment.Units` — доли (1.0 = 100 %), при чтении ограничиваются
+    допустимыми доменом пределами;
+  - календари: `Calendars/Calendar/WeekDays/WeekDay` (DayType 1 = Sunday …
+    7 = Saturday), `Exceptions`/`Exception` и `WorkingTimes`; исключения
+    разворачиваются по датам с защитой от чрезмерных диапазонов;
+  - UID задач/ресурсов/назначений/календарей равны локальным id; UID 0
+    (project summary) пропускается; неизвестные элементы игнорируются;
+  - длительности сериализуются в ISO 8601 (`PT{h}H{m}M0S`), заметки
+    экранируются.
+  - **совместимость с ProjectLibre**: интервалы `00:00–00:00` трактуются как
+    полные сутки, `23:00–00:00` — как интервал до полуночи, интервалы
+    сортируются; пустые импортированные календари получают стандартную
+    рабочую неделю; отсутствующие календари ресурсов трактуются как
+    проектные; служебные назначения (`ResourceUID < 0`, суммарные задачи)
+    пропускаются; FS-связи на суммарные задачи раскладываются в связи между
+    листовыми задачами (минимально, с учётом внутренних цепочек фазы).
+- **Импорт `.pod`**: `extract_pod_xml` находит последний разделитель
+  `ProjectLibreSeparator_MSXML`, извлекает следующий за ним XML-документ и
+  передаёт его в `parse_xml`; файл читается только на чтение. Старые `.pod`
+  без XML-части дают `FormatError::PodWithoutXml`.
+- **Атомарная запись**: `save_atomic` (и частные `save_native_atomic`,
+  `save_json_atomic`, `save_yaml_atomic`, `save_msproject_xml_atomic`) сначала
+  сериализует и валидирует документ в памяти, затем создаёт родительские
+  каталоги, пишет `<файл>.tmp` в той же директории, вызывает `sync_all` и
+  переименовывает поверх цели. При ошибке `.tmp` удаляется, существующий файл
+  не изменяется.
+- **Ошибки форматов**: неподдерживаемое расширение даёт
+  `FormatError::UnsupportedExtension`; `.mpp` и запись в `.pod` — отдельный
+  `FormatError::LegacyFormatUnsupported` с подсказкой экспортировать MS
+  Project XML; старый `.pod` без XML — `FormatError::PodWithoutXml`; ни
+  чтение, ни запись не трогают исходный файл.
 
 ## 5. Приложение (`crates/app`)
 
@@ -83,16 +137,49 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0
 `DeleteTask`, `AddDependency`, ресурсы, назначения и др.). Команда применяется
 к копии проекта, проверяется `domain::validate` и `scheduler::schedule`; только
 после успеха состояние и история обновляются. Ошибка не меняет документ и не
-попадает в undo. `Document::open`/`save_as` работают с форматом и обновляют
-`saved_snapshot`.
+попадает в undo. `Document::open`/`save_as` используют диспетчер форматов и
+обновляют `saved_snapshot` только после успешной записи.
 
-## 6. UI (`crates/ui_gpui`)
+## 6. CLI (`crates/cli`)
 
-- Один бинарник `stochogram`; запуск: `cargo run -p ui_gpui [path.stochogram]`.
+Крейт не зависит от GPUI и содержит `parse_command` и `run`:
+
+- `stochogram [PROJECT]` → запуск GUI (обрабатывается в `ui_gpui`);
+- `stochogram check <PROJECT>` → `Document::open`, расчёт и печать сводки;
+- `stochogram export <INPUT> <OUTPUT>` → открыть, проверить расписание,
+  сохранить в формат по расширению выхода (атомарно);
+- `--help` / `--version`.
+
+Ошибки аргументов возвращают код 2, ошибки выполнения — код 1. Бинарник
+`stochogram` в `ui_gpui` сначала вызывает `cli::parse_command`, а GUI
+запускает только для `Command::Gui`.
+
+## 7. UI (`crates/ui_gpui`)
+
+- Один бинарник `stochogram`; запуск: `cargo run -p ui_gpui [path]`.
 - Окно 1440×900 (минимум 1040×640). При старте получает фокус; заголовок
   содержит `*`, когда документ не сохранён.
-- Toolbar: поле пути, Open, Save, New, Undo, Redo; вкладки Tasks & Gantt и
-  Resources; статусная строка с ошибками/подсказками и сводкой расписания.
+- Toolbar: поле пути, Open…, Load, Save, Save As…, New, Recent, Undo, Redo;
+  вкладки Tasks & Gantt и Resources; статусная строка с ошибками/подсказками и
+  сводкой расписания.
+- **Диалоги файлов**: `Open…` вызывает `App::prompt_for_paths`
+  (`PathPromptOptions { files: true, directories: false, multiple: false }`),
+  `Save As…` — `App::prompt_for_new_path`; результаты ожидаются в
+  `cx.spawn` без блокировки UI. Если у выбранного имени нет расширения,
+  добавляется `.stochogram`.
+- **Недавние проекты**: `recent.rs` хранит до 10 путей в
+  `<config_dir>/open-stochogram/recent.json`; при загрузке отсутствующие файлы
+  отбрасываются; открытие/сохранение перемещают путь в начало; панель
+  `Recent` показывает кнопки быстрого открытия и очистки.
+- **Несохранённые изменения**: `PendingAction::{New, Open(path), Close}` и
+  модальный overlay. `request_new_project`, `request_open_path`,
+  `allow_window_close` и `action_quit` (`Cmd+Q`) при dirty-документе
+  показывают диалог «Save changes / Discard / Cancel». Системное закрытие
+  окна перехватывается `Window::on_window_should_close`, который возвращает
+  `false`, пока пользователь не решит судьбу изменений; после сохранения или
+  отказа pending-действие выполняется, при закрытии выставляется `force_close`
+  и вызывается `cx.quit()`. Закрытие окна без изменений завершает процесс
+  через `on_window_closed` → `cx.quit()`.
 - Tasks & Gantt: таблица через `uniform_list` (виртуализация длинного списка),
   диаграмма Ганта на `canvas` (полосы, вехи, суммарные задачи, выходные,
   зависимости, критический путь), синхронизация вертикальной прокрутки через
@@ -100,11 +187,45 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0
 - Правый инспектор: настройки проекта, выбранной задачи, связей; вкладка
   Resources — список ресурсов с пиковой нагрузкой, назначения и инспектор
   ресурса/назначения.
-- Собственный однострочный `TextInput` (`input.rs`) написан по официальному
-  примеру GPUI `examples/input.rs` (Apache-2.0): IME, выделение, буфер обмена,
-  UTF-16 для платформы, `unicode-segmentation`.
-- Горячие клавиши: Cmd+S, Cmd+Z, Cmd+Shift+Z, Cmd+N, Cmd+O, Cmd+Q, Cmd+=/−,
-  Up/Down, Delete/Cmd+Backspace, Esc (снять фокус с поля).
+- Собственный однострочный `TextInput` (`components/text_input.rs`) написан по
+  официальному примеру GPUI `examples/input.rs` (Apache-2.0): IME, выделение,
+  буфер обмена, UTF-16 для платформы, `unicode-segmentation`.
+- Код UI разбит по компонентам, у каждого свой файл:
+
+  ```
+  crates/ui_gpui/src/
+    main.rs          точка входа, окно, headless-диспетчер, on_window_should_close
+    app.rs           AppView: документ, выделение, поля, вкладки, undo/redo
+    actions.rs       actions! и привязки горячих клавиш
+    formatting.rs    парсеры дат/чисел и форматирование значений
+    gantt.rs         данные, геометрия и отрисовка диаграммы Ганта
+    constants.rs     размеры строк и лимиты масштаба
+    recent.rs        персистентность списка недавних проектов
+    components/
+      mod.rs
+      workspace.rs        корневая раскладка и Render для AppView
+      toolbar.rs          панель файла/истории, Open/Save/Save As/New, диалоги
+      tabs.rs             вкладки и управление масштабом/сдвигом Ганта
+      task_table.rs       виртуализированная таблица задач
+      gantt_view.rs       контейнер и прокрутка диаграммы Ганта
+      inspector.rs        общая рамка правого инспектора
+      task_inspector.rs   секции проекта, задачи, связей и их формы
+      resource_inspector.rs секции ресурса, назначения и их формы
+      resource_list.rs    виртуализированный список ресурсов
+      assignments_table.rs таблица назначений и форма добавления
+      status_bar.rs       строка состояния и ошибок
+      recent_bar.rs       панель недавних проектов
+      unsaved_dialog.rs   модальный диалог несохранённых изменений
+      widgets.rs          общие кнопки, заголовки и `field_box`
+      text_input.rs       однострочное поле ввода
+    tests.rs           unit-тесты логики UI
+  ```
+
+  Обработчики форм и кнопок лежат рядом со своими компонентами;
+  `app.rs` хранит общее состояние и выделение, `actions.rs` только связывает
+  клавиши с действиями.
+- Горячие клавиши: Cmd+S, Cmd+Shift+S, Cmd+Z, Cmd+Shift+Z, Cmd+N, Cmd+O,
+  Cmd+Q, Cmd+=/−, Up/Down, Delete/Cmd+Backspace, Esc (снять фокус с поля).
 
 ### Особенности GPUI 0.3.0 на macOS
 
@@ -116,15 +237,20 @@ ui_gpui    — десктопный интерфейс на GPUI 0.3.0
   С ним используется стандартный `.SystemUIFont`, отдельное семейство шрифтов
   задавать не нужно.
 
-## 7. Тестирование
+## 8. Тестирование
 
 - `domain`: 9 unit-тестов.
 - `scheduler`: 8 unit-тестов календаря + 23 интеграционных сценария
   (`crates/scheduler/tests/scheduling.rs`).
-- `formats`: 8 тестов (round-trip, версии, ошибки, атомарность).
-- `app`: 12 тестов (команды, undo/redo, dirty, открытие/сохранение).
-- `ui_gpui`: 4 unit-теста (парсеры, геометрия Ганта, данные диаграммы,
-  цикл ограничений).
+- `formats`: 17 тестов (round-trip `.stochogram`/JSON/YAML/XML, импорт `.pod` и особенности ProjectLibre, миграция v0,
+  совместимость v1, версии/форматы, ошибки, legacy-расширения, атомарность и
+  сохранность файла при ошибке).
+- `app`: 14 тестов (команды, undo/redo, dirty, открытие/сохранение,
+  диспетчер форматов, legacy `.mpp`).
+- `cli`: 2 теста (разбор аргументов, headless `check`/`export`).
+- `ui_gpui`: 5 unit-тестов (парсеры, геометрия Ганта, данные диаграммы,
+  цикл ограничений, недавние проекты).
 
-Всего 64 теста; `cargo clippy --workspace --all-targets` проходит без
-предупреждений.
+Всего 78 тестов; `cargo fmt --all --check`,
+`cargo test --workspace` и `cargo clippy --workspace --all-targets` проходят
+без предупреждений.
