@@ -11,7 +11,7 @@
 
 - **CI (GitHub Actions)**: workflow `.github/workflows/ci.yml` с проверками
   форматирования, Clippy и rustdoc (`-D warnings`), тестами workspace на
-  Ubuntu 24.04, macOS 15 и Windows 2022, а также GUI smoke-тестами на Windows,
+  Ubuntu 24.04, macOS (macos-latest) и Windows 2022, а также GUI smoke-тестами на Windows,
   macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman).
 - **GUI smoke-режим**: команда `stochogram smoke [PROJECT]` открывает главное
   окно, загружает проект, рисует три кадра и закрывается; на Linux требует

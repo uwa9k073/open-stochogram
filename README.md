@@ -129,7 +129,7 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускае
 - **Formatting** — `cargo fmt --all --check`;
 - **Clippy and docs** — `cargo clippy --locked --workspace --all-targets -- -D warnings`
   и `cargo doc --locked --workspace --no-deps` с `RUSTDOCFLAGS=-D warnings`;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS 15 и
+- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS (macos-latest) и
   Windows 2022;
 - **GUI smoke** — `cargo build --locked -p ui_gpui` и
   `stochogram smoke fixtures/smoke.stochogram` на Windows, macOS, Linux X11

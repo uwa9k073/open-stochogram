@@ -287,7 +287,7 @@ Workflow `.github/workflows/ci.yml` (триггеры: push в `develop`/`main`,
 - `fmt`: `cargo fmt --all --check`;
 - `clippy`: Linux-зависимости, Clippy по всему workspace с `-D warnings` и
   сборка rustdoc с `-D warnings`;
-- `test`: матрица Ubuntu 24.04, macOS 15, Windows 2022 —
+- `test`: матрица Ubuntu 24.04, macOS (macos-latest), Windows 2022 —
   `cargo test --locked --workspace`;
 - `smoke`: матрица Windows, macOS, Linux X11 и Linux Wayland —
   `cargo build --locked -p ui_gpui`, запуск

@@ -110,7 +110,7 @@ Workflow `.github/workflows/ci.yml` запускается при push в `devel
 - **Formatting** — `cargo fmt --all --check`;
 - **Clippy and docs** — Clippy со всех целей и сборка rustdoc с
   `-D warnings` на Ubuntu;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS 15 и
+- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS (macos-latest) и
   Windows 2022;
 - **GUI smoke** — сборка `ui_gpui`, запуск `stochogram smoke` и запись видео
   на Windows, macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman)

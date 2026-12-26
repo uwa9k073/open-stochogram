@@ -70,7 +70,7 @@ jobs:
           - name: Linux
             os: ubuntu-24.04
           - name: macOS
-            os: macos-15
+            os: macos-latest
           - name: Windows
             os: windows-2022
     steps:
@@ -102,7 +102,7 @@ jobs:
             os: windows-2022
             backend: windows
           - name: macOS
-            os: macos-15
+            os: macos-latest
             backend: macos
           - name: Linux X11
             os: ubuntu-24.04
