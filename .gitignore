@@ -4,3 +4,4 @@
 *.stochogram
 !fixtures/
 !fixtures/*.stochogram
+artifacts/

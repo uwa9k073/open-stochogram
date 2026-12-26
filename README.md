@@ -106,9 +106,10 @@ cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram
 ```
 
 Команда `smoke` открывает настоящее окно приложения, загружает переданный
-проект (или новый документ), рисует три кадра и завершается с кодом 0 только
-после успешной отрисовки. Ошибка открытия файла или окна, а также зависание
-дольше 60 секунд дают ненулевой код.
+проект (или новый документ), рисует три кадра, ненадолго удерживает окно на
+экране и завершается с кодом 0 только после успешной отрисовки. Ошибка
+открытия файла или окна, а также зависание дольше 60 секунд дают ненулевой
+код.
 
 На Linux smoke-тесту нужен оконный сервер (X11 или Wayland); headless-режим
 GPUI отклоняется. Переменная `STOCHOGRAM_SMOKE_COMPOSITOR=X11` или
@@ -128,16 +129,34 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускае
 - **Formatting** — `cargo fmt --all --check`;
 - **Clippy and docs** — `cargo clippy --locked --workspace --all-targets -- -D warnings`
   и `cargo doc --locked --workspace --no-deps` с `RUSTDOCFLAGS=-D warnings`;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 22.04, macOS 15 и
+- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS 15 и
   Windows 2022;
 - **GUI smoke** — `cargo build --locked -p ui_gpui` и
   `stochogram smoke fixtures/smoke.stochogram` на Windows, macOS, Linux X11
   (Xvfb) и Linux Wayland (Sway headless с программным рендерингом pixman).
+  Каждый smoke-запуск записывает видео окна скриптами
+  `.github/scripts/smoke-linux.sh`, `smoke-macos.sh` и `smoke-windows.ps1`
+  и загружает его как артефакт `smoke-<backend>` на 7 дней.
 
 Linux-смоук сам поднимает изолированный композитор, проверяет соответствие
 `STOCHOGRAM_SMOKE_COMPOSITOR` и печатает его лог при ошибке
 (`.github/scripts/smoke-linux.sh`). Локальные проверки, установка зависимостей
 и правила участия описаны в [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Релизы
+
+Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml)
+запускается на теги `v*` и вручную (`workflow_dispatch`). Он собирает
+release-бинарники под шесть целей:
+
+- Windows x86_64 и ARM64 — `.zip`;
+- macOS Apple Silicon и Intel — `.tar.gz`;
+- Linux x86_64 и ARM64 — `.tar.gz`.
+
+В каждом архиве лежат `stochogram` (`stochogram.exe`), `README.md`, `LICENSE`
+и `CHANGELOG.md`. После сборки workflow создаёт или обновляет черновик
+GitHub Release с архивами и файлом контрольных сумм `SHA256SUMS`. При ручном
+запуске тег берётся из версии в `Cargo.toml` (`v<version>`).
 
 ## Горячие клавиши
 
@@ -166,7 +185,7 @@ crates/app        документ, команды, undo/redo
 crates/cli        разбор аргументов и headless-команды
 crates/ui_gpui    интерфейс на GPUI, бинарник stochogram
 fixtures/         smoke-проект для GUI-проверок
-.github/          CI workflow, Linux-зависимости и скрипт smoke-композитора
+.github/          CI/release workflows, Linux-зависимости и скрипты smoke
 docs/audit.md     аудит ProjectLibre, форматов и границы MVP
 docs/architecture.md  архитектурные решения
 CHANGELOG.md      история изменений

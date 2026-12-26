@@ -31,7 +31,7 @@
   ```
 
 - Для локального Linux smoke-теста дополнительно нужны `xvfb`, `xauth`,
-  `x11-xkb-utils` (X11) и/или `sway` (Wayland).
+  `x11-xkb-utils` и `ffmpeg` (X11) и/или `sway`, `grim`, `ffmpeg` (Wayland).
 - На macOS сборка работает без Xcode Metal Toolchain благодаря фичам
   `runtime_shaders` и `font-kit`; см. `crates/ui_gpui/Cargo.toml`.
 
@@ -66,8 +66,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
 ## GUI smoke-тест
 
 Smoke-режим открывает настоящее главное окно `stochogram`, загружает
-`fixtures/smoke.stochogram` (если путь передан), рисует три кадра и корректно
-закрывает окно:
+`fixtures/smoke.stochogram` (если путь передан), рисует три кадра, ненадолго
+удерживает окно на экране и корректно закрывает его:
 
 ```sh
 cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram
@@ -95,6 +95,13 @@ STOCHOGRAM_SMOKE_COMPOSITOR=Wayland \
 Если окно не успевает отрисовать три кадра за 60 секунд, smoke завершается с
 ошибкой.
 
+Скрипты CI также записывают видео smoke-окна в `artifacts/`:
+`.github/scripts/smoke-linux.sh` (X11 через `ffmpeg`, Wayland через кадры
+`grim`), `.github/scripts/smoke-macos.sh` (`avfoundation` с запасным вариантом
+через `screencapture`) и `.github/scripts/smoke-windows.ps1` (`gdigrab`).
+Видео загружаются в артефакты workflow; при отсутствии `ffmpeg`/`grim`
+Linux-скрипт предупреждает и всё равно проверяет smoke.
+
 ## Непрерывная интеграция
 
 Workflow `.github/workflows/ci.yml` запускается при push в `develop` и `main`,
@@ -103,13 +110,18 @@ Workflow `.github/workflows/ci.yml` запускается при push в `devel
 - **Formatting** — `cargo fmt --all --check`;
 - **Clippy and docs** — Clippy со всех целей и сборка rustdoc с
   `-D warnings` на Ubuntu;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 22.04, macOS 15 и
+- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS 15 и
   Windows 2022;
-- **GUI smoke** — сборка `ui_gpui` и запуск `stochogram smoke` на Windows,
-  macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman).
+- **GUI smoke** — сборка `ui_gpui`, запуск `stochogram smoke` и запись видео
+  на Windows, macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman)
+  с загрузкой артефактов `smoke-*`.
 
 Локально шаги Linux-смоука воспроизводятся командами из раздела выше и
 скриптом `.github/scripts/smoke-linux.sh`.
+
+Workflow `.github/workflows/release.yml` запускается на теги `v*` и вручную,
+собирает архивы `stochogram-<version>-<target>` для Windows, macOS и Linux
+(x86_64 и ARM64) и создаёт черновик GitHub Release с `SHA256SUMS`.
 
 ## Правила изменений
 

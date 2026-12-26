@@ -1,0 +1,139 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x86_64
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            rust_targets: ""
+          - name: Windows ARM64
+            platform: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            rust_targets: ""
+          - name: macOS Apple Silicon
+            platform: macos-latest
+            target: aarch64-apple-darwin
+            rust_targets: ""
+          - name: macOS Intel
+            platform: macos-latest
+            target: x86_64-apple-darwin
+            rust_targets: x86_64-apple-darwin
+          - name: Linux x86_64
+            platform: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            rust_targets: ""
+          - name: Linux ARM64
+            platform: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            rust_targets: ""
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1
+        with:
+          targets: ${{ matrix.rust_targets }}
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Build release binary
+        run: cargo build --locked --release -p ui_gpui --target ${{ matrix.target }}
+      - name: Package archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $name = "stochogram-$version-${{ matrix.target }}"
+          $stage = Join-Path "stage" $name
+          New-Item -ItemType Directory -Force $stage, "dist" | Out-Null
+          Copy-Item "target\${{ matrix.target }}\release\stochogram.exe" (Join-Path $stage "stochogram.exe")
+          Copy-Item README.md, LICENSE, CHANGELOG.md $stage
+          Compress-Archive -Path $stage -DestinationPath "dist\$name.zip"
+      - name: Package archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
+          name="stochogram-${version}-${{ matrix.target }}"
+          mkdir -p "stage/$name" dist
+          cp "target/${{ matrix.target }}/release/stochogram" "stage/$name/"
+          cp README.md LICENSE CHANGELOG.md "stage/$name/"
+          tar -czf "dist/$name.tar.gz" -C stage "$name"
+      - name: Upload release archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Draft GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download release archives
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd dist
+          shopt -s nullglob
+          files=(*.zip *.tar.gz)
+          if (( ${#files[@]} == 0 )); then
+            echo "no release archives downloaded" >&2
+            exit 1
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create or update draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
+            tag="v$version"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --draft \
+              --title "Open Stochogram $tag" \
+              --notes "Готовые сборки Open Stochogram. Контрольные суммы SHA-256 — в файле SHA256SUMS."
+          fi

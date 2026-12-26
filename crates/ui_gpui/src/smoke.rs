@@ -18,6 +18,7 @@ use crate::app::AppView;
 use crate::components::text_input::bind_text_input_keys;
 
 const SMOKE_FRAMES: usize = 3;
+const SMOKE_HOLD: Duration = Duration::from_millis(1200);
 const SMOKE_TIMEOUT: Duration = Duration::from_secs(60);
 const SMOKE_COMPOSITOR_ENV: &str = "STOCHOGRAM_SMOKE_COMPOSITOR";
 
@@ -100,7 +101,7 @@ pub(crate) fn run(initial_path: Option<PathBuf>) -> Result<(), String> {
                         ));
                     }
                 }
-                schedule_frames(window, SMOKE_FRAMES, frame_completed, message);
+                schedule_frames(window, SMOKE_FRAMES, frame_completed, message, cx);
                 let focus_handle = view.read(cx).focus_handle.clone();
                 window.focus(&focus_handle, cx);
                 view
@@ -126,16 +127,24 @@ fn schedule_frames(
     remaining: usize,
     completed: Arc<AtomicBool>,
     message: String,
+    cx: &mut App,
 ) {
     if remaining == 0 {
         completed.store(true, Ordering::SeqCst);
         println!("{message}");
         let _ = io::stdout().flush();
-        window.remove_window();
+        // Keep the rendered window on screen briefly so CI recordings capture it.
+        let handle = window.window_handle();
+        let timer = cx.background_executor().clone();
+        cx.spawn(async move |cx| {
+            timer.timer(SMOKE_HOLD).await;
+            let _ = cx.update_window(handle, |_, window, _| window.remove_window());
+        })
+        .detach();
         return;
     }
-    window.on_next_frame(move |window, _cx| {
-        schedule_frames(window, remaining - 1, completed, message);
+    window.on_next_frame(move |window, cx| {
+        schedule_frames(window, remaining - 1, completed, message, cx);
     });
 }
 

@@ -287,20 +287,30 @@ Workflow `.github/workflows/ci.yml` (триггеры: push в `develop`/`main`,
 - `fmt`: `cargo fmt --all --check`;
 - `clippy`: Linux-зависимости, Clippy по всему workspace с `-D warnings` и
   сборка rustdoc с `-D warnings`;
-- `test`: матрица Ubuntu 22.04, macOS 15, Windows 2022 —
+- `test`: матрица Ubuntu 24.04, macOS 15, Windows 2022 —
   `cargo test --locked --workspace`;
 - `smoke`: матрица Windows, macOS, Linux X11 и Linux Wayland —
-  `cargo build --locked -p ui_gpui` и
-  `stochogram smoke fixtures/smoke.stochogram`.
+  `cargo build --locked -p ui_gpui`, запуск
+  `stochogram smoke fixtures/smoke.stochogram` и загрузка видео-артефакта
+  `smoke-<backend>`.
 
 Для Linux используется композитное действие `.github/actions/linux-deps`
 (системные библиотеки GPUI, Mesa/Vulkan, pkg-config) и
 `.github/scripts/smoke-linux.sh`: X11 запускается в Xvfb 1600×1000, Wayland —
 в Sway с headless-бэкендом и программным рендерером pixman; скрипт задаёт
 `STOCHOGRAM_SMOKE_COMPOSITOR`, ждёт сокет композитора, ограничивает запуск
-таймаутом и печатает лог композитора при ошибке. Версия Rust зафиксирована в
-`rust-toolchain.toml` (`1.100.1`), в CI используется `dtolnay/rust-toolchain`
-с той же версией и `Swatinem/rust-cache`.
+таймаутом и печатает лог композитора при ошибке. Smoke-скрипты записывают
+видео окна (`ffmpeg` x11grab, кадры `grim` на Wayland, `avfoundation`/
+`screencapture` на macOS, `gdigrab` на Windows). Smoke удерживает окно около
+1,2 секунды после третьего кадра, чтобы запись захватила отрисованный UI.
+Версия Rust зафиксирована в `rust-toolchain.toml` (`1.100.1`), в CI
+используется `dtolnay/rust-toolchain` с той же версией и `Swatinem/rust-cache`.
+
+Workflow `.github/workflows/release.yml` (теги `v*` и `workflow_dispatch`)
+собирает release-бинарники для Windows x86_64/ARM64, macOS arm64/x86_64 и
+Linux x86_64/ARM64, упаковывает их в `.zip`/`.tar.gz` вместе с README,
+LICENSE и CHANGELOG, генерирует `SHA256SUMS` и создаёт или обновляет черновик
+GitHub Release.
 
 Локально smoke-команда запускается как
 `cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram`; на Linux

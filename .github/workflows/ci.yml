@@ -21,7 +21,7 @@ env:
 jobs:
   fmt:
     name: Formatting
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -37,7 +37,7 @@ jobs:
 
   clippy:
     name: Clippy and docs
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out repository
@@ -68,7 +68,7 @@ jobs:
       matrix:
         include:
           - name: Linux
-            os: ubuntu-22.04
+            os: ubuntu-24.04
           - name: macOS
             os: macos-15
           - name: Windows
@@ -105,13 +105,13 @@ jobs:
             os: macos-15
             backend: macos
           - name: Linux X11
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             backend: x11
-            packages: xvfb xauth x11-xkb-utils
+            packages: xvfb xauth x11-xkb-utils ffmpeg
           - name: Linux Wayland
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             backend: wayland
-            packages: sway
+            packages: sway grim ffmpeg
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,14 +139,20 @@ jobs:
       - name: Run GUI smoke (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          & .\target\debug\stochogram.exe smoke fixtures\smoke.stochogram
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/smoke-windows.ps1
       - name: Run GUI smoke (macOS)
         if: runner.os == 'macOS'
-        run: ./target/debug/stochogram smoke fixtures/smoke.stochogram
+        run: bash .github/scripts/smoke-macos.sh
       - name: Run GUI smoke (Linux)
         if: runner.os == 'Linux'
         env:
           BACKEND: ${{ matrix.backend }}
         run: bash .github/scripts/smoke-linux.sh "$BACKEND"
+      - name: Upload GUI smoke video
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-${{ matrix.backend }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

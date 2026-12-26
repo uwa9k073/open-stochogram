@@ -11,7 +11,7 @@
 
 - **CI (GitHub Actions)**: workflow `.github/workflows/ci.yml` с проверками
   форматирования, Clippy и rustdoc (`-D warnings`), тестами workspace на
-  Ubuntu 22.04, macOS 15 и Windows 2022, а также GUI smoke-тестами на Windows,
+  Ubuntu 24.04, macOS 15 и Windows 2022, а также GUI smoke-тестами на Windows,
   macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman).
 - **GUI smoke-режим**: команда `stochogram smoke [PROJECT]` открывает главное
   окно, загружает проект, рисует три кадра и закрывается; на Linux требует
@@ -19,6 +19,15 @@
   (`X11`/`Wayland`). Для CI добавлены фикстура `fixtures/smoke.stochogram`,
   композитное действие установки Linux-зависимостей и
   `.github/scripts/smoke-linux.sh`.
+- **Видео-артефакты smoke**: CI записывает окно во время GUI smoke на
+  Windows, macOS, Linux X11 и Linux Wayland и загружает MP4 как артефакт
+  `smoke-<backend>`; для этого добавлены `.github/scripts/smoke-macos.sh`,
+  `.github/scripts/smoke-windows.ps1`, запись в `smoke-linux.sh` и короткое
+  удержание окна после третьего кадра.
+- **Release workflow**: `.github/workflows/release.yml` на теги `v*` и
+  ручной запуск собирает архивы `stochogram-<version>-<target>` для Windows,
+  macOS и Linux (x86_64 и ARM64), генерирует `SHA256SUMS` и создаёт или
+  обновляет черновик GitHub Release.
 - **Linux-бэкенды GPUI**: в `ui_gpui` включены фичи `x11` и `wayland`
   `gpui_platform`, чтобы один бинарник работал под обоими композиторами.
 - **Документация проекта**: `CONTRIBUTING.md`, `SECURITY.md`,
