@@ -1,0 +1,136 @@
+{
+  "format": "open-stochogram",
+  "version": 1,
+  "project": {
+    "name": "CI smoke fixture",
+    "start_date": "2026-01-05",
+    "calendar_id": 1,
+    "calendars": [
+      {
+        "id": 1,
+        "name": "Standard (Mon-Fri, 8h/day)",
+        "week": [
+          {
+            "intervals": [
+              { "start_minute": 480, "end_minute": 720 },
+              { "start_minute": 780, "end_minute": 1020 }
+            ]
+          },
+          {
+            "intervals": [
+              { "start_minute": 480, "end_minute": 720 },
+              { "start_minute": 780, "end_minute": 1020 }
+            ]
+          },
+          {
+            "intervals": [
+              { "start_minute": 480, "end_minute": 720 },
+              { "start_minute": 780, "end_minute": 1020 }
+            ]
+          },
+          {
+            "intervals": [
+              { "start_minute": 480, "end_minute": 720 },
+              { "start_minute": 780, "end_minute": 1020 }
+            ]
+          },
+          {
+            "intervals": [
+              { "start_minute": 480, "end_minute": 720 },
+              { "start_minute": 780, "end_minute": 1020 }
+            ]
+          },
+          { "intervals": [] },
+          { "intervals": [] }
+        ],
+        "exceptions": {}
+      }
+    ],
+    "tasks": [
+      {
+        "id": 1,
+        "name": "Design",
+        "notes": "Smoke fixture task",
+        "parent": null,
+        "duration_minutes": 960,
+        "constraint_type": "as_soon_as_possible",
+        "constraint_date": null,
+        "calendar_id": null
+      },
+      {
+        "id": 2,
+        "name": "Build",
+        "notes": "",
+        "parent": null,
+        "duration_minutes": 1440,
+        "constraint_type": "as_soon_as_possible",
+        "constraint_date": null,
+        "calendar_id": null
+      },
+      {
+        "id": 3,
+        "name": "Review",
+        "notes": "",
+        "parent": null,
+        "duration_minutes": 480,
+        "constraint_type": "as_soon_as_possible",
+        "constraint_date": null,
+        "calendar_id": null
+      },
+      {
+        "id": 4,
+        "name": "Release",
+        "notes": "Milestone",
+        "parent": null,
+        "duration_minutes": 0,
+        "constraint_type": "as_soon_as_possible",
+        "constraint_date": null,
+        "calendar_id": null
+      }
+    ],
+    "resources": [
+      {
+        "id": 1,
+        "name": "Engineer",
+        "kind": "work",
+        "max_units_percent": 100,
+        "calendar_id": null
+      },
+      {
+        "id": 2,
+        "name": "Reviewer",
+        "kind": "work",
+        "max_units_percent": 50,
+        "calendar_id": null
+      }
+    ],
+    "assignments": [
+      { "id": 1, "task_id": 1, "resource_id": 1, "units_percent": 100 },
+      { "id": 2, "task_id": 2, "resource_id": 1, "units_percent": 100 },
+      { "id": 3, "task_id": 3, "resource_id": 2, "units_percent": 50 }
+    ],
+    "dependencies": [
+      {
+        "id": 1,
+        "predecessor": 1,
+        "successor": 2,
+        "kind": "finish_to_start",
+        "lag_minutes": 0
+      },
+      {
+        "id": 2,
+        "predecessor": 2,
+        "successor": 3,
+        "kind": "finish_to_start",
+        "lag_minutes": 60
+      },
+      {
+        "id": 3,
+        "predecessor": 3,
+        "successor": 4,
+        "kind": "finish_to_start",
+        "lag_minutes": 0
+      }
+    ]
+  }
+}

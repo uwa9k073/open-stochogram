@@ -2,3 +2,6 @@
 .history
 .DS_Store
 *.stochogram
+!fixtures/
+!fixtures/*.stochogram
+artifacts/

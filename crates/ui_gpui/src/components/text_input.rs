@@ -1,7 +1,7 @@
 //! Single-line text field for the GPUI front end.
 //!
 //! Adapted from the official GPUI 0.3 `examples/input.rs` (Apache-2.0):
-//! https://github.com/zed-industries/zed/blob/main/crates/gpui/examples/input.rs
+//! <https://github.com/zed-industries/zed/blob/main/crates/gpui/examples/input.rs>
 //! Trimmed to the single-line editing, clipboard, selection and IME behavior that
 //! Open Stochogram needs.
 

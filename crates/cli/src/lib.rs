@@ -15,9 +15,14 @@ Open Stochogram — project planner
 
 USAGE:
     stochogram [PROJECT]                  Open the GUI, optionally with PROJECT
+    stochogram smoke [PROJECT]            Open the GUI, render a few frames and exit
     stochogram check <PROJECT>            Validate and schedule PROJECT (headless)
     stochogram export <INPUT> <OUTPUT>    Validate, schedule and convert INPUT to OUTPUT
     stochogram --help | --version
+
+The smoke command checks that the desktop window can be created and painted.
+On Linux it requires a real display server (X11 or Wayland) and can verify the
+backend with STOCHOGRAM_SMOKE_COMPOSITOR=X11 or STOCHOGRAM_SMOKE_COMPOSITOR=Wayland.
 
 PROJECT/INPUT formats are detected by extension:
     .stochogram, .json, .yaml, .yml   Open Stochogram formats
@@ -30,6 +35,7 @@ OUTPUT additionally supports .xml; .mpp and writing .pod are rejected with a cle
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Gui { path: Option<String> },
+    Smoke { path: Option<PathBuf> },
     Check { path: PathBuf },
     Export { input: PathBuf, output: PathBuf },
     Help,
@@ -53,6 +59,10 @@ pub fn parse_command(args: impl IntoIterator<Item = String>) -> Result<Command, 
         [] => Ok(Command::Gui { path: None }),
         [flag] if flag == "--help" || flag == "-h" || flag == "help" => Ok(Command::Help),
         [flag] if flag == "--version" || flag == "-V" => Ok(Command::Version),
+        [command] if command == "smoke" => Ok(Command::Smoke { path: None }),
+        [command, path] if command == "smoke" => Ok(Command::Smoke {
+            path: Some(PathBuf::from(path)),
+        }),
         [command, path] if command == "check" || command == "validate" => Ok(Command::Check {
             path: PathBuf::from(path),
         }),
@@ -97,8 +107,8 @@ pub fn run(command: &Command) -> Result<String, CliError> {
                 schedule_summary(&document)
             ))
         }
-        Command::Gui { .. } => Err(CliError::Usage(
-            "the GUI command cannot be run headlessly".to_owned(),
+        Command::Gui { .. } | Command::Smoke { .. } => Err(CliError::Usage(
+            "the GUI and smoke commands cannot be run headlessly".to_owned(),
         )),
     }
 }
@@ -141,6 +151,20 @@ mod tests {
                 path: Some("plan.stochogram".into())
             }
         );
+        assert_eq!(
+            parse_command(["smoke".into()]).unwrap(),
+            Command::Smoke { path: None }
+        );
+        assert_eq!(
+            parse_command(["smoke".into(), "fixtures/smoke.stochogram".into()]).unwrap(),
+            Command::Smoke {
+                path: Some("fixtures/smoke.stochogram".into())
+            }
+        );
+        assert!(matches!(
+            run(&Command::Smoke { path: None }),
+            Err(CliError::Usage(_))
+        ));
         assert_eq!(
             parse_command(["check".into(), "plan.xml".into()]).unwrap(),
             Command::Check {
