@@ -105,7 +105,7 @@ impl AppView {
                     .on_scroll(cx.listener(|this, event: &ScrollEvent, _window, cx| {
                         let delta = event.delta.pixel_delta(px(36.0));
                         let (dx, dy) = (delta.x.as_f32(), delta.y.as_f32());
-                    
+
                         if event.modifiers.shift || dx.abs() > dy.abs() {
                             let raw_delta = if dx.abs() > dy.abs() { dx } else { dy };
                             let delta_days = raw_delta / this.gantt_pixels_per_day.max(1.0);
