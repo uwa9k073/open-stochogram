@@ -4,7 +4,7 @@ use crate::app::{AppView, PendingAction};
 use crate::components::widgets::{btn, primary_btn};
 
 impl AppView {
-    /// Handles Cmd+Q and the window close button through the same guard.
+    /// Handles the platform quit shortcut and window close through the same guard.
     pub(crate) fn request_close(&mut self, cx: &mut Context<Self>) {
         if self.allow_window_close(cx) {
             cx.quit();

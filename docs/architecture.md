@@ -177,9 +177,10 @@ GUI-команды как headless-неприменимые.
   `Recent` показывает кнопки быстрого открытия и очистки.
 - **Несохранённые изменения**: `PendingAction::{New, Open(path), Close}` и
   модальный overlay. `request_new_project`, `request_open_path`,
-  `allow_window_close` и `action_quit` (`Cmd+Q`) при dirty-документе
-  показывают диалог «Save changes / Discard / Cancel». Системное закрытие
-  окна перехватывается `Window::on_window_should_close`, который возвращает
+  `allow_window_close` и `action_quit` (`⌘Q` на macOS, `Ctrl+Q` на других
+  платформах) при dirty-документе показывают диалог «Save changes / Discard /
+  Cancel». Системное закрытие окна перехватывается
+  `Window::on_window_should_close`, который возвращает
   `false`, пока пользователь не решит судьбу изменений; после сохранения или
   отказа pending-действие выполняется, при закрытии выставляется `force_close`
   и вызывается `cx.quit()`. Закрытие окна без изменений завершает процесс
@@ -229,8 +230,9 @@ GUI-команды как headless-неприменимые.
   Обработчики форм и кнопок лежат рядом со своими компонентами;
   `app.rs` хранит общее состояние и выделение, `actions.rs` только связывает
   клавиши с действиями.
-- Горячие клавиши: Cmd+S, Cmd+Shift+S, Cmd+Z, Cmd+Shift+Z, Cmd+N, Cmd+O,
-  Cmd+Q, Cmd+=/−, Up/Down, Delete/Cmd+Backspace, Esc (снять фокус с поля).
+- Горячие клавиши: `⌘` на macOS и `Ctrl` на других платформах для Save,
+  Save As, Undo/Redo, New, Open, Quit, масштаба и удаления; Up/Down, Delete,
+  Esc (снять фокус с поля).
 
 ### Особенности GPUI 0.3.0 на macOS
 

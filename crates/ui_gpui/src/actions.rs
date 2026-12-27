@@ -153,20 +153,34 @@ impl AppView {
 }
 
 pub(crate) fn bind_key_bindings(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("cmd-z", UndoAction, Some("Main")),
-        KeyBinding::new("cmd-shift-z", RedoAction, Some("Main")),
-        KeyBinding::new("cmd-s", SaveAction, Some("Main")),
-        KeyBinding::new("cmd-shift-s", SaveAsAction, Some("Main")),
-        KeyBinding::new("cmd-n", NewAction, Some("Main")),
-        KeyBinding::new("cmd-o", OpenAction, Some("Main")),
-        KeyBinding::new("up", SelectPrev, Some("Main")),
-        KeyBinding::new("down", SelectNext, Some("Main")),
-        KeyBinding::new("delete", DeleteSelected, Some("Main")),
-        KeyBinding::new("cmd-backspace", DeleteSelected, Some("Main")),
-        KeyBinding::new("escape", BlurInput, None),
-        KeyBinding::new("cmd-=", ZoomIn, Some("Main")),
-        KeyBinding::new("cmd--", ZoomOut, Some("Main")),
-        KeyBinding::new("cmd-q", Quit, None),
-    ]);
+    macro_rules! key_bindings {
+        ($modifier:literal) => {
+            [
+                KeyBinding::new(concat!($modifier, "-z"), UndoAction, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-shift-z"), RedoAction, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-s"), SaveAction, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-shift-s"), SaveAsAction, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-n"), NewAction, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-o"), OpenAction, Some("Main")),
+                KeyBinding::new("up", SelectPrev, Some("Main")),
+                KeyBinding::new("down", SelectNext, Some("Main")),
+                KeyBinding::new("delete", DeleteSelected, Some("Main")),
+                KeyBinding::new(
+                    concat!($modifier, "-backspace"),
+                    DeleteSelected,
+                    Some("Main"),
+                ),
+                KeyBinding::new("escape", BlurInput, None),
+                KeyBinding::new(concat!($modifier, "-="), ZoomIn, Some("Main")),
+                KeyBinding::new(concat!($modifier, "--"), ZoomOut, Some("Main")),
+                KeyBinding::new(concat!($modifier, "-q"), Quit, None),
+            ]
+        };
+    }
+
+    cx.bind_keys(if cx.platform_info().is_mac() {
+        key_bindings!("cmd")
+    } else {
+        key_bindings!("ctrl")
+    });
 }

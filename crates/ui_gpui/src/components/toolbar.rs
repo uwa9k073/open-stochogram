@@ -13,6 +13,11 @@ use crate::recent;
 impl AppView {
     pub(crate) fn render_toolbar(&self, cx: &mut Context<Self>) -> gpui::Div {
         let dirty = self.document.is_dirty();
+        let shortcut_hint = if cx.platform_info().is_mac() {
+            "⌘S save · ⌘O open"
+        } else {
+            "Ctrl+S save · Ctrl+O open"
+        };
         let title = match self.document.path() {
             Some(path) => path
                 .file_name()
@@ -117,7 +122,7 @@ impl AppView {
                     .flex_shrink_0()
                     .text_size(px(10.))
                     .text_color(rgb(0x64748B))
-                    .child("⌘S save · ⌘O open"),
+                    .child(shortcut_hint),
             )
     }
 

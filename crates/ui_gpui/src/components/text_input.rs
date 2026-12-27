@@ -36,6 +36,17 @@ actions!(
 );
 
 pub(crate) fn bind_text_input_keys(cx: &mut App) {
+    macro_rules! command_bindings {
+        ($modifier:literal) => {
+            [
+                KeyBinding::new(concat!($modifier, "-a"), SelectAll, Some("TextInput")),
+                KeyBinding::new(concat!($modifier, "-v"), Paste, Some("TextInput")),
+                KeyBinding::new(concat!($modifier, "-c"), Copy, Some("TextInput")),
+                KeyBinding::new(concat!($modifier, "-x"), Cut, Some("TextInput")),
+            ]
+        };
+    }
+
     cx.bind_keys([
         KeyBinding::new("backspace", Backspace, Some("TextInput")),
         KeyBinding::new("delete", Delete, Some("TextInput")),
@@ -43,14 +54,21 @@ pub(crate) fn bind_text_input_keys(cx: &mut App) {
         KeyBinding::new("right", Right, Some("TextInput")),
         KeyBinding::new("shift-left", SelectLeft, Some("TextInput")),
         KeyBinding::new("shift-right", SelectRight, Some("TextInput")),
-        KeyBinding::new("cmd-a", SelectAll, Some("TextInput")),
-        KeyBinding::new("cmd-v", Paste, Some("TextInput")),
-        KeyBinding::new("cmd-c", Copy, Some("TextInput")),
-        KeyBinding::new("cmd-x", Cut, Some("TextInput")),
         KeyBinding::new("home", Home, Some("TextInput")),
         KeyBinding::new("end", End, Some("TextInput")),
-        KeyBinding::new("ctrl-cmd-space", ShowCharacterPalette, Some("TextInput")),
     ]);
+    cx.bind_keys(if cx.platform_info().is_mac() {
+        command_bindings!("cmd")
+    } else {
+        command_bindings!("ctrl")
+    });
+    if cx.platform_info().is_mac() {
+        cx.bind_keys([KeyBinding::new(
+            "ctrl-cmd-space",
+            ShowCharacterPalette,
+            Some("TextInput"),
+        )]);
+    }
 }
 
 pub struct TextInput {
