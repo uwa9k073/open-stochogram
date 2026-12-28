@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use chrono::{Datelike, Duration as ChronoDuration, Weekday};
-use gpui::{Context, ScrollDelta, ScrollEvent, canvas, div, point, prelude::*, px, rgb};
+use gpui::{Context, ScrollEvent, canvas, div, point, prelude::*, px, rgb};
 
 use crate::app::AppView;
 use crate::constants::{GANTT_LEFT_PAD, HEADER_HEIGHT};
@@ -103,13 +103,12 @@ impl AppView {
                     .overflow_hidden()
                     .bg(rgb(0xFFFFFF))
                     .on_scroll(cx.listener(|this, event: &ScrollEvent, _window, cx| {
-                        let (dx, dy) = match event.delta {
-                            ScrollDelta::Pixels(delta) => (delta.x.as_f32(), delta.y.as_f32()),
-                            ScrollDelta::Lines(delta) => (delta.x * 24.0, delta.y * 32.0),
-                        };
+                        let delta = event.delta.pixel_delta(px(36.0));
+                        let (dx, dy) = (delta.x.as_f32(), delta.y.as_f32());
+
                         if event.modifiers.shift || dx.abs() > dy.abs() {
-                            let delta_days = if event.modifiers.shift { dy } else { dx }
-                                / this.gantt_pixels_per_day.max(1.0);
+                            let raw_delta = if dx.abs() > dy.abs() { dx } else { dy };
+                            let delta_days = raw_delta / this.gantt_pixels_per_day.max(1.0);
                             this.gantt_offset_days = (this.gantt_offset_days - delta_days).max(0.0);
                         } else {
                             let handle = this.table_scroll.0.borrow().base_handle.clone();
