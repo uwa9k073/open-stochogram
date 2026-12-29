@@ -137,7 +137,7 @@ pub(crate) fn paint_gantt(
         let line_color = if date.weekday() == Weekday::Mon {
             rgb(0xCBD5E1)
         } else {
-            rgb(0xE2E8F0)
+            rgb(0xD8DEE8)
         };
         window.paint_quad(fill(
             Bounds::new(point(px(x), px(top)), size(px(1.0), px(height))),
@@ -166,7 +166,7 @@ pub(crate) fn paint_gantt(
         }
         window.paint_quad(fill(
             Bounds::new(point(px(left), px(y)), size(px(width), px(1.0))),
-            rgb(0xF1F5F9),
+            rgb(0xCBD5E1),
         ));
     }
 

@@ -19,7 +19,7 @@ impl AppView {
             .flex_col()
             .bg(rgb(0xFFFFFF))
             .border_l_1()
-            .border_color(rgb(0xE2E8F0))
+            .border_color(rgb(0x94A3B8))
             .child(
                 div()
                     .h(px(HEADER_HEIGHT))

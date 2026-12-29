@@ -38,6 +38,7 @@ pub(crate) enum SplitterKind {
 pub(crate) struct SplitterDragStart {
     pub(crate) x: f32,
     pub(crate) width: f32,
+    pub(crate) kind: SplitterKind,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -210,6 +211,16 @@ impl AppView {
             .update(cx, |input, cx| input.set_content(start, cx));
         self.gantt_offset_days = 0.0;
         self.table_scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.resource_scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.assignment_scroll
             .0
             .borrow()
             .base_handle

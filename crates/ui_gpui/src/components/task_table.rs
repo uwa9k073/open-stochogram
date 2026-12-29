@@ -10,6 +10,8 @@ impl AppView {
     pub(crate) fn render_task_table(&self, cx: &mut Context<Self>) -> gpui::Div {
         let rows = self.document.project().wbs_rows();
         let rows_for_list = rows.clone();
+        let last_row_index = rows.len().saturating_sub(1);
+
         let header = div()
             .flex()
             .flex_row()
@@ -18,14 +20,42 @@ impl AppView {
             .w_full()
             .bg(rgb(0xEEF2F7))
             .border_b_1()
-            .border_color(rgb(0xD8DEE8))
+            .border_color(rgb(0x94A3B8))
             .text_size(px(10.))
             .font_weight(FontWeight::BOLD)
             .text_color(rgb(0x475569))
-            .child(div().w(px(42.)).px(px(6.)).child("ID"))
-            .child(div().w(px(238.)).px(px(6.)).child("TASK"))
-            .child(div().w(px(68.)).px(px(4.)).child("DURATION"))
-            .child(div().w(px(112.)).px(px(6.)).child("START"))
+            .child(
+                div()
+                    .w(px(42.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("ID"),
+            )
+            .child(
+                div()
+                    .w(px(238.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("TASK"),
+            )
+            .child(
+                div()
+                    .w(px(68.))
+                    .px(px(4.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("DURATION"),
+            )
+            .child(
+                div()
+                    .w(px(112.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("START"),
+            )
             .child(div().w(px(112.)).px(px(6.)).child("FINISH"));
 
         let body: gpui::AnyElement = if rows.is_empty() {
@@ -42,10 +72,13 @@ impl AppView {
             div()
                 .id("task-table-body")
                 .relative()
+                .flex()
+                .flex_col()
                 .flex_1()
                 .min_h(px(0.))
                 .w_full()
                 .overflow_hidden()
+                .debug_selector(|| "task-table-body".to_owned())
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     window.focus(&this.focus_handle, cx);
                     this.clear_task_selection(cx);
@@ -105,12 +138,18 @@ impl AppView {
                                         .flex_row()
                                         .items_center()
                                         .h(px(ROW_HEIGHT))
-                                        .w_full()
+                                        .w(px(572.))
+                                        .flex_shrink_0()
                                         .bg(bg)
+                                        .border_b_1()
+                                        .border_color(rgb(0xCBD5E1))
                                         .hover(|style| style.bg(rgb(0xEFF6FF)))
                                         .text_color(rgb(0x0F172A))
                                         .text_size(px(12.))
                                         .cursor_pointer()
+                                        .when(index == last_row_index, |el| {
+                                            el.debug_selector(|| "last-task-row".to_owned())
+                                        })
                                         .on_click(click)
                                         .child(
                                             div()
@@ -119,6 +158,8 @@ impl AppView {
                                                 .flex()
                                                 .items_center()
                                                 .gap_1()
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
                                                 .child(format!("{}", id.0))
                                                 .when(critical, |el| {
                                                     el.child(
@@ -134,6 +175,8 @@ impl AppView {
                                             div()
                                                 .w(px(238.))
                                                 .px(px(6.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
                                                 .whitespace_nowrap()
                                                 .truncate()
                                                 .font_weight(if is_summary {
@@ -147,6 +190,8 @@ impl AppView {
                                             div()
                                                 .w(px(68.))
                                                 .px(px(4.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
                                                 .whitespace_nowrap()
                                                 .truncate()
                                                 .child(duration),
@@ -155,6 +200,8 @@ impl AppView {
                                             div()
                                                 .w(px(112.))
                                                 .px(px(6.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
                                                 .whitespace_nowrap()
                                                 .truncate()
                                                 .text_color(rgb(0x334155))
@@ -174,7 +221,10 @@ impl AppView {
                             items
                         }),
                     )
-                    .size_full()
+                    // .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
+                    .flex_1()
+                    .w_full()
+                    .pb(px(ROW_HEIGHT))
                     .track_scroll(&self.table_scroll),
                 )
                 .into_any_element()
@@ -184,12 +234,12 @@ impl AppView {
             .w_full()
             .flex_1()
             .min_w(px(0.))
-            .h_full()
+            .min_h(px(0.))
             .flex()
             .flex_col()
             .bg(rgb(0xFFFFFF))
             .border_r_1()
-            .border_color(rgb(0xE2E8F0))
+            .border_color(rgb(0x94A3B8))
             .child(header)
             .child(body)
     }

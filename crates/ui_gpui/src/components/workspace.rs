@@ -1,13 +1,13 @@
 use gpui::{
-    ClickEvent, Context, DragMoveEvent, MouseButton, MouseDownEvent, Render, Window, div,
-    prelude::*, px, rgb,
+    ClickEvent, Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Render, Window,
+    div, prelude::*, px, rgb,
 };
 
 use crate::app::{AppView, PanelFocus, SplitterKind, Tab};
 use crate::components::widgets::btn;
 
 impl AppView {
-    pub(crate) fn render_main(&self, cx: &mut Context<Self>) -> gpui::Div {
+    pub(crate) fn render_main(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         div()
             .flex()
             .flex_col()
@@ -16,7 +16,7 @@ impl AppView {
             .w_full()
             .overflow_hidden()
             .child(self.render_panel_controls(cx))
-            .child(self.render_panel_content(cx))
+            .child(self.render_panel_content(window, cx))
     }
 
     fn render_panel_controls(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -76,6 +76,7 @@ impl AppView {
                         this.panel_focus = if this.panel_focus == Some(PanelFocus::Inspector) {
                             None
                         } else {
+                            this.show_inspector = true;
                             Some(PanelFocus::Inspector)
                         };
                         cx.notify();
@@ -101,7 +102,24 @@ impl AppView {
             )
     }
 
-    fn render_panel_content(&self, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_panel_content(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+        let available_width = window.viewport_size().width.as_f32();
+        let inspector_width = if self.show_inspector {
+            self.inspector_width
+                .clamp(240.0, 600.0)
+                .min((available_width - 318.0).max(240.0))
+        } else {
+            0.0
+        };
+        let task_table_width = self
+            .task_table_width
+            .clamp(300.0, 850.0)
+            .min((available_width - inspector_width - 218.0).max(300.0));
+        let resource_list_width = self
+            .resource_list_width
+            .clamp(260.0, 700.0)
+            .min((available_width - inspector_width - 318.0).max(260.0));
+
         let focused_panel = match (self.tab, self.panel_focus) {
             (Tab::Gantt, Some(PanelFocus::TaskTable)) => Some(self.render_task_table(cx)),
             (Tab::Gantt, Some(PanelFocus::Gantt)) => Some(self.render_gantt(cx)),
@@ -130,12 +148,14 @@ impl AppView {
                 .h_full()
                 .child(
                     div()
-                        .w(px(self.task_table_width))
+                        .w(px(task_table_width))
                         .flex_shrink_0()
+                        .flex()
+                        .flex_col()
                         .h_full()
                         .child(self.render_task_table(cx)),
                 )
-                .child(self.render_splitter(SplitterKind::TaskTable, cx))
+                .child(self.render_splitter(SplitterKind::TaskTable, task_table_width, cx))
                 .child(self.render_gantt(cx)),
             Tab::Resources => div()
                 .flex()
@@ -145,12 +165,14 @@ impl AppView {
                 .h_full()
                 .child(
                     div()
-                        .w(px(self.resource_list_width))
+                        .w(px(resource_list_width))
                         .flex_shrink_0()
+                        .flex()
+                        .flex_col()
                         .h_full()
                         .child(self.render_resource_list(cx)),
                 )
-                .child(self.render_splitter(SplitterKind::ResourceList, cx))
+                .child(self.render_splitter(SplitterKind::ResourceList, resource_list_width, cx))
                 .child(self.render_assignments(cx)),
         };
 
@@ -160,13 +182,44 @@ impl AppView {
             .flex_1()
             .min_w(px(0.))
             .h_full()
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _window, cx| {
+                if !event.dragging() {
+                    this.splitter_drag_start = None;
+                    return;
+                }
+                let Some(start) = this.splitter_drag_start else {
+                    return;
+                };
+                let delta = event.position.x.as_f32() - start.x;
+                match start.kind {
+                    SplitterKind::TaskTable => {
+                        this.task_table_width = (start.width + delta).clamp(300.0, 850.0);
+                    }
+                    SplitterKind::ResourceList => {
+                        this.resource_list_width = (start.width + delta).clamp(260.0, 700.0);
+                    }
+                    SplitterKind::Inspector => {
+                        this.inspector_width = (start.width - delta).clamp(240.0, 600.0);
+                    }
+                }
+                cx.notify();
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _window, cx| {
+                    if this.splitter_drag_start.is_some() {
+                        this.splitter_drag_start = None;
+                        cx.notify();
+                    }
+                }),
+            )
             .child(panels);
         if self.show_inspector {
             workspace
-                .child(self.render_splitter(SplitterKind::Inspector, cx))
+                .child(self.render_splitter(SplitterKind::Inspector, inspector_width, cx))
                 .child(
                     div()
-                        .w(px(self.inspector_width))
+                        .w(px(inspector_width))
                         .flex_shrink_0()
                         .h_full()
                         .child(self.render_inspector(cx)),
@@ -179,20 +232,21 @@ impl AppView {
     fn render_splitter(
         &self,
         kind: SplitterKind,
+        width: f32,
         cx: &mut Context<Self>,
     ) -> impl gpui::IntoElement {
-        let (id, width) = match kind {
-            SplitterKind::TaskTable => ("task-table-splitter", self.task_table_width),
-            SplitterKind::ResourceList => ("resource-list-splitter", self.resource_list_width),
-            SplitterKind::Inspector => ("inspector-splitter", self.inspector_width),
+        let id = match kind {
+            SplitterKind::TaskTable => "task-table-splitter",
+            SplitterKind::ResourceList => "resource-list-splitter",
+            SplitterKind::Inspector => "inspector-splitter",
         };
         div()
             .id(id)
             .w(px(6.))
             .h_full()
             .flex_shrink_0()
-            .bg(rgb(0xE2E8F0))
-            .hover(|style| style.bg(rgb(0x3B82F6)))
+            .bg(rgb(0x94A3B8))
+            .hover(|style| style.bg(rgb(0x2563EB)))
             .cursor_col_resize()
             .on_mouse_down(
                 MouseButton::Left,
@@ -200,30 +254,10 @@ impl AppView {
                     this.splitter_drag_start = Some(crate::app::SplitterDragStart {
                         x: event.position.x.as_f32(),
                         width,
+                        kind,
                     });
                 }),
             )
-            .on_drag(kind, |_, _, _, cx| cx.new(|_| gpui::Empty))
-            .on_drag_move(cx.listener(
-                move |this, event: &DragMoveEvent<SplitterKind>, _window, cx| {
-                    let Some(start) = this.splitter_drag_start else {
-                        return;
-                    };
-                    let delta = event.event.position.x.as_f32() - start.x;
-                    match event.drag(cx) {
-                        SplitterKind::TaskTable => {
-                            this.task_table_width = (start.width + delta).clamp(300.0, 850.0)
-                        }
-                        SplitterKind::ResourceList => {
-                            this.resource_list_width = (start.width + delta).clamp(260.0, 700.0)
-                        }
-                        SplitterKind::Inspector => {
-                            this.inspector_width = (start.width - delta).clamp(240.0, 600.0)
-                        }
-                    }
-                    cx.notify();
-                },
-            ))
     }
 }
 
@@ -269,7 +303,7 @@ impl Render for AppView {
                 view.child(self.render_recent_bar(cx))
             })
             .child(self.render_tabs(cx))
-            .child(self.render_main(cx))
+            .child(self.render_main(window, cx))
             .child(self.render_status())
             .when(self.pending_action.is_some(), |view| {
                 view.child(self.render_unsaved_overlay(cx))
