@@ -34,7 +34,8 @@ impl AppView {
             )
             .child(
                 div()
-                    .w(px(238.))
+                    .flex_1()
+                    .min_w(px(0.))
                     .px(px(6.))
                     .border_r_1()
                     .border_color(rgb(0xCBD5E1))
@@ -138,8 +139,7 @@ impl AppView {
                                         .flex_row()
                                         .items_center()
                                         .h(px(ROW_HEIGHT))
-                                        .w(px(572.))
-                                        .flex_shrink_0()
+                                        .w_full()
                                         .bg(bg)
                                         .border_b_1()
                                         .border_color(rgb(0xCBD5E1))
@@ -173,7 +173,8 @@ impl AppView {
                                         )
                                         .child(
                                             div()
-                                                .w(px(238.))
+                                                .flex_1()
+                                                .min_w(px(0.))
                                                 .px(px(6.))
                                                 .border_r_1()
                                                 .border_color(rgb(0xDDE3EA))
@@ -221,10 +222,8 @@ impl AppView {
                             items
                         }),
                     )
-                    // .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
                     .flex_1()
                     .w_full()
-                    .pb(px(ROW_HEIGHT))
                     .track_scroll(&self.table_scroll),
                 )
                 .into_any_element()

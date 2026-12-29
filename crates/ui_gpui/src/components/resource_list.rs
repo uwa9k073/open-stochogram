@@ -1,9 +1,6 @@
 use std::ops::Range;
 
-use gpui::{
-    ClickEvent, Context, FontWeight, ListHorizontalSizingBehavior, div, prelude::*, px, rgb,
-    uniform_list,
-};
+use gpui::{ClickEvent, Context, FontWeight, div, prelude::*, px, rgb, uniform_list};
 
 use crate::app::AppView;
 use crate::constants::{HEADER_HEIGHT, ROW_HEIGHT};
@@ -34,7 +31,8 @@ impl AppView {
             )
             .child(
                 div()
-                    .w(px(140.))
+                    .flex_1()
+                    .min_w(px(0.))
                     .px(px(6.))
                     .border_r_1()
                     .border_color(rgb(0xCBD5E1))
@@ -106,8 +104,7 @@ impl AppView {
                                         .flex_row()
                                         .items_center()
                                         .h(px(ROW_HEIGHT))
-                                        .w(px(354.))
-                                        .flex_shrink_0()
+                                        .w_full()
                                         .bg(if selected {
                                             rgb(0xDBEAFE)
                                         } else if index % 2 == 0 {
@@ -131,7 +128,8 @@ impl AppView {
                                         )
                                         .child(
                                             div()
-                                                .w(px(140.))
+                                                .flex_1()
+                                                .min_w(px(0.))
                                                 .px(px(6.))
                                                 .border_r_1()
                                                 .border_color(rgb(0xDDE3EA))
@@ -172,7 +170,6 @@ impl AppView {
                             items
                         }),
                     )
-                    .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
                     .flex_1()
                     .w_full()
                     .track_scroll(&self.resource_scroll),

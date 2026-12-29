@@ -36,6 +36,23 @@ pub(crate) fn btn(id: &'static str, label: impl Into<SharedString>) -> Stateful<
     btn_base(id, label).hover(|style| style.bg(rgb(0xF1F5F9)))
 }
 
+pub(crate) fn btn_toggled(
+    id: &'static str,
+    label: impl Into<SharedString>,
+    active: bool,
+) -> Stateful<gpui::Div> {
+    let button = btn_base(id, label);
+    if active {
+        button
+            .bg(rgb(0xDBEAFE))
+            .border_color(rgb(0x93C5FD))
+            .text_color(rgb(0x1D4ED8))
+            .hover(|style| style.bg(rgb(0xBFDBFE)))
+    } else {
+        button.hover(|style| style.bg(rgb(0xF1F5F9)))
+    }
+}
+
 pub(crate) fn tool_btn(
     id: &'static str,
     label: impl Into<SharedString>,

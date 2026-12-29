@@ -18,7 +18,7 @@ pub(crate) enum Tab {
     Resources,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PanelFocus {
     TaskTable,
     Gantt,

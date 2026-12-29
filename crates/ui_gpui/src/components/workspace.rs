@@ -1,10 +1,100 @@
 use gpui::{
-    ClickEvent, Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Render, Window,
+    ClickEvent, Context, DragMoveEvent, MouseButton, MouseDownEvent, MouseUpEvent, Render, Window,
     div, prelude::*, px, rgb,
 };
 
 use crate::app::{AppView, PanelFocus, SplitterKind, Tab};
-use crate::components::widgets::btn;
+use crate::components::widgets::btn_toggled;
+use crate::constants::{
+    MAX_INSPECTOR_WIDTH, MAX_RESOURCE_LIST_WIDTH, MAX_TASK_TABLE_WIDTH, MIN_ASSIGNMENTS_WIDTH,
+    MIN_GANTT_WIDTH, MIN_INSPECTOR_WIDTH, MIN_RESOURCE_LIST_WIDTH, MIN_TASK_TABLE_WIDTH,
+    SPLITTER_WIDTH,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct PanelLayout {
+    pub(crate) left_width: f32,
+    pub(crate) inspector_width: f32,
+    pub(crate) main_width: f32,
+}
+
+fn left_width_limits(tab: Tab) -> (f32, f32) {
+    match tab {
+        Tab::Gantt => (MIN_TASK_TABLE_WIDTH, MAX_TASK_TABLE_WIDTH),
+        Tab::Resources => (MIN_RESOURCE_LIST_WIDTH, MAX_RESOURCE_LIST_WIDTH),
+    }
+}
+
+fn main_min_width(tab: Tab) -> f32 {
+    match tab {
+        Tab::Gantt => MIN_GANTT_WIDTH,
+        Tab::Resources => MIN_ASSIGNMENTS_WIDTH,
+    }
+}
+
+fn splitter_space(show_inspector: bool) -> f32 {
+    SPLITTER_WIDTH * if show_inspector { 2.0 } else { 1.0 }
+}
+
+fn inspector_width_for(
+    tab: Tab,
+    show_inspector: bool,
+    available_width: f32,
+    desired_inspector_width: f32,
+) -> f32 {
+    if !show_inspector {
+        return 0.0;
+    }
+    let (left_min, _) = left_width_limits(tab);
+    let max_inspector = (available_width - splitter_space(true) - left_min - main_min_width(tab))
+        .clamp(MIN_INSPECTOR_WIDTH, MAX_INSPECTOR_WIDTH);
+    desired_inspector_width.clamp(MIN_INSPECTOR_WIDTH, max_inspector)
+}
+
+pub(crate) fn compute_panel_layout(
+    tab: Tab,
+    show_inspector: bool,
+    available_width: f32,
+    desired_left_width: f32,
+    desired_inspector_width: f32,
+) -> PanelLayout {
+    let inspector_width = inspector_width_for(
+        tab,
+        show_inspector,
+        available_width,
+        desired_inspector_width,
+    );
+    let (left_min, left_max) = left_width_limits(tab);
+    let max_left =
+        (available_width - splitter_space(show_inspector) - inspector_width - main_min_width(tab))
+            .clamp(left_min, left_max);
+    let left_width = desired_left_width.clamp(left_min, max_left);
+    let main_width =
+        (available_width - splitter_space(show_inspector) - inspector_width - left_width)
+            .max(main_min_width(tab));
+    PanelLayout {
+        left_width,
+        inspector_width,
+        main_width,
+    }
+}
+
+pub(crate) fn toggle_inspector_visibility(
+    show_inspector: &mut bool,
+    panel_focus: &mut Option<PanelFocus>,
+) {
+    if *show_inspector {
+        *show_inspector = false;
+        if *panel_focus == Some(PanelFocus::Inspector) {
+            *panel_focus = None;
+        }
+    } else {
+        *show_inspector = true;
+        if panel_focus.is_some_and(|focus| focus != PanelFocus::Inspector) {
+            *panel_focus = None;
+        }
+    }
+}
 
 impl AppView {
     pub(crate) fn render_main(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
@@ -44,81 +134,120 @@ impl AppView {
             .bg(rgb(0xF1F5F9))
             .border_b_1()
             .border_color(rgb(0xE2E8F0))
-            .child(btn("panel-split-view", "Split view").on_click(cx.listener(
-                |this, _: &ClickEvent, _window, cx| {
-                    this.panel_focus = None;
-                    cx.notify();
-                },
-            )))
-            .child(btn("panel-left-only", left_label).on_click(cx.listener(
-                move |this, _: &ClickEvent, _window, cx| {
+            .child(
+                btn_toggled("panel-split-view", "Split view", self.panel_focus.is_none()).on_click(
+                    cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.panel_focus = None;
+                        cx.notify();
+                    }),
+                ),
+            )
+            .child(
+                btn_toggled(
+                    "panel-left-only",
+                    left_label,
+                    self.panel_focus == Some(left_panel),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                     this.panel_focus = if this.panel_focus == Some(left_panel) {
                         None
                     } else {
                         Some(left_panel)
                     };
                     cx.notify();
-                },
-            )))
-            .child(btn("panel-right-only", right_label).on_click(cx.listener(
-                move |this, _: &ClickEvent, _window, cx| {
+                })),
+            )
+            .child(
+                btn_toggled(
+                    "panel-right-only",
+                    right_label,
+                    self.panel_focus == Some(right_panel),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                     this.panel_focus = if this.panel_focus == Some(right_panel) {
                         None
                     } else {
                         Some(right_panel)
                     };
                     cx.notify();
-                },
-            )))
-            .child(
-                btn("panel-inspector-only", "Inspector").on_click(cx.listener(
-                    |this, _: &ClickEvent, _window, cx| {
-                        this.panel_focus = if this.panel_focus == Some(PanelFocus::Inspector) {
-                            None
-                        } else {
-                            this.show_inspector = true;
-                            Some(PanelFocus::Inspector)
-                        };
-                        cx.notify();
-                    },
-                )),
+                })),
             )
             .child(
-                btn(
+                btn_toggled(
+                    "panel-inspector-only",
+                    "Inspector",
+                    self.panel_focus == Some(PanelFocus::Inspector),
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                    this.panel_focus = if this.panel_focus == Some(PanelFocus::Inspector) {
+                        None
+                    } else {
+                        this.show_inspector = true;
+                        Some(PanelFocus::Inspector)
+                    };
+                    cx.notify();
+                })),
+            )
+            .child(
+                btn_toggled(
                     "panel-toggle-inspector",
                     if self.show_inspector {
                         "Hide inspector"
                     } else {
                         "Show inspector"
                     },
+                    self.show_inspector,
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                    this.show_inspector = !this.show_inspector;
-                    if !this.show_inspector && this.panel_focus == Some(PanelFocus::Inspector) {
-                        this.panel_focus = None;
-                    }
+                    toggle_inspector_visibility(&mut this.show_inspector, &mut this.panel_focus);
                     cx.notify();
                 })),
             )
     }
 
+    fn panel_layout(&self, available_width: f32) -> PanelLayout {
+        let desired_left = match self.tab {
+            Tab::Gantt => self.task_table_width,
+            Tab::Resources => self.resource_list_width,
+        };
+        compute_panel_layout(
+            self.tab,
+            self.show_inspector,
+            available_width,
+            desired_left,
+            self.inspector_width,
+        )
+    }
+
+    fn max_left_width(&self, available_width: f32) -> f32 {
+        let inspector_width = inspector_width_for(
+            self.tab,
+            self.show_inspector,
+            available_width,
+            self.inspector_width,
+        );
+        let (left_min, left_max) = left_width_limits(self.tab);
+        (available_width
+            - splitter_space(self.show_inspector)
+            - inspector_width
+            - main_min_width(self.tab))
+        .clamp(left_min, left_max)
+    }
+
+    fn max_inspector_width(&self, available_width: f32) -> f32 {
+        let layout = self.panel_layout(available_width);
+        (available_width
+            - splitter_space(self.show_inspector)
+            - layout.left_width
+            - main_min_width(self.tab))
+        .clamp(MIN_INSPECTOR_WIDTH, MAX_INSPECTOR_WIDTH)
+    }
+
     fn render_panel_content(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let available_width = window.viewport_size().width.as_f32();
-        let inspector_width = if self.show_inspector {
-            self.inspector_width
-                .clamp(240.0, 600.0)
-                .min((available_width - 318.0).max(240.0))
-        } else {
-            0.0
-        };
-        let task_table_width = self
-            .task_table_width
-            .clamp(300.0, 850.0)
-            .min((available_width - inspector_width - 218.0).max(300.0));
-        let resource_list_width = self
-            .resource_list_width
-            .clamp(260.0, 700.0)
-            .min((available_width - inspector_width - 318.0).max(260.0));
+        let layout = self.panel_layout(available_width);
+        let left_width = layout.left_width;
+        let inspector_width = layout.inspector_width;
 
         let focused_panel = match (self.tab, self.panel_focus) {
             (Tab::Gantt, Some(PanelFocus::TaskTable)) => Some(self.render_task_table(cx)),
@@ -148,14 +277,14 @@ impl AppView {
                 .h_full()
                 .child(
                     div()
-                        .w(px(task_table_width))
+                        .w(px(left_width))
                         .flex_shrink_0()
                         .flex()
                         .flex_col()
                         .h_full()
                         .child(self.render_task_table(cx)),
                 )
-                .child(self.render_splitter(SplitterKind::TaskTable, task_table_width, cx))
+                .child(self.render_splitter(SplitterKind::TaskTable, left_width, cx))
                 .child(self.render_gantt(cx)),
             Tab::Resources => div()
                 .flex()
@@ -165,14 +294,14 @@ impl AppView {
                 .h_full()
                 .child(
                     div()
-                        .w(px(resource_list_width))
+                        .w(px(left_width))
                         .flex_shrink_0()
                         .flex()
                         .flex_col()
                         .h_full()
                         .child(self.render_resource_list(cx)),
                 )
-                .child(self.render_splitter(SplitterKind::ResourceList, resource_list_width, cx))
+                .child(self.render_splitter(SplitterKind::ResourceList, left_width, cx))
                 .child(self.render_assignments(cx)),
         };
 
@@ -182,37 +311,6 @@ impl AppView {
             .flex_1()
             .min_w(px(0.))
             .h_full()
-            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _window, cx| {
-                if !event.dragging() {
-                    this.splitter_drag_start = None;
-                    return;
-                }
-                let Some(start) = this.splitter_drag_start else {
-                    return;
-                };
-                let delta = event.position.x.as_f32() - start.x;
-                match start.kind {
-                    SplitterKind::TaskTable => {
-                        this.task_table_width = (start.width + delta).clamp(300.0, 850.0);
-                    }
-                    SplitterKind::ResourceList => {
-                        this.resource_list_width = (start.width + delta).clamp(260.0, 700.0);
-                    }
-                    SplitterKind::Inspector => {
-                        this.inspector_width = (start.width - delta).clamp(240.0, 600.0);
-                    }
-                }
-                cx.notify();
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _: &MouseUpEvent, _window, cx| {
-                    if this.splitter_drag_start.is_some() {
-                        this.splitter_drag_start = None;
-                        cx.notify();
-                    }
-                }),
-            )
             .child(panels);
         if self.show_inspector {
             workspace
@@ -242,7 +340,8 @@ impl AppView {
         };
         div()
             .id(id)
-            .w(px(6.))
+            .debug_selector(move || id.to_owned())
+            .w(px(SPLITTER_WIDTH))
             .h_full()
             .flex_shrink_0()
             .bg(rgb(0x94A3B8))
@@ -250,7 +349,8 @@ impl AppView {
             .cursor_col_resize()
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _window, _cx| {
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    window.focus(&this.focus_handle, cx);
                     this.splitter_drag_start = Some(crate::app::SplitterDragStart {
                         x: event.position.x.as_f32(),
                         width,
@@ -258,6 +358,34 @@ impl AppView {
                     });
                 }),
             )
+            .on_drag(kind, |_, _, _, cx| cx.new(|_| gpui::Empty))
+            .on_drag_move(cx.listener(
+                move |this, event: &DragMoveEvent<SplitterKind>, window, cx| {
+                    let Some(start) = this.splitter_drag_start else {
+                        return;
+                    };
+                    let delta = event.event.position.x.as_f32() - start.x;
+                    let available_width = window.viewport_size().width.as_f32();
+                    match start.kind {
+                        SplitterKind::TaskTable => {
+                            let max_width = this.max_left_width(available_width);
+                            this.task_table_width =
+                                (start.width + delta).clamp(MIN_TASK_TABLE_WIDTH, max_width);
+                        }
+                        SplitterKind::ResourceList => {
+                            let max_width = this.max_left_width(available_width);
+                            this.resource_list_width =
+                                (start.width + delta).clamp(MIN_RESOURCE_LIST_WIDTH, max_width);
+                        }
+                        SplitterKind::Inspector => {
+                            let max_width = this.max_inspector_width(available_width);
+                            this.inspector_width =
+                                (start.width - delta).clamp(MIN_INSPECTOR_WIDTH, max_width);
+                        }
+                    }
+                    cx.notify();
+                },
+            ))
     }
 }
 
@@ -291,6 +419,11 @@ impl Render for AppView {
             .on_action(cx.listener(Self::action_zoom_in))
             .on_action(cx.listener(Self::action_zoom_out))
             .on_action(cx.listener(Self::action_quit))
+            .capture_any_mouse_up(cx.listener(|this, _: &MouseUpEvent, _window, cx| {
+                if this.splitter_drag_start.take().is_some() {
+                    cx.notify();
+                }
+            }))
             .relative()
             .flex()
             .flex_col()
