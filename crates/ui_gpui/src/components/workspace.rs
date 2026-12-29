@@ -1,17 +1,141 @@
-use gpui::{Context, Render, Window, div, prelude::*, px, rgb};
+use gpui::{
+    ClickEvent, Context, DragMoveEvent, MouseButton, MouseDownEvent, Render, Window, div,
+    prelude::*, px, rgb,
+};
 
-use crate::app::{AppView, Tab};
+use crate::app::{AppView, PanelFocus, SplitterKind, Tab};
+use crate::components::widgets::btn;
 
 impl AppView {
     pub(crate) fn render_main(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let content = match self.tab {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.))
+            .w_full()
+            .overflow_hidden()
+            .child(self.render_panel_controls(cx))
+            .child(self.render_panel_content(cx))
+    }
+
+    fn render_panel_controls(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let (left_panel, left_label, right_panel, right_label) = match self.tab {
+            Tab::Gantt => (
+                PanelFocus::TaskTable,
+                "Table only",
+                PanelFocus::Gantt,
+                "Timeline only",
+            ),
+            Tab::Resources => (
+                PanelFocus::ResourceList,
+                "Resources only",
+                PanelFocus::Assignments,
+                "Assignments only",
+            ),
+        };
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
+            .h(px(34.))
+            .px_2()
+            .bg(rgb(0xF1F5F9))
+            .border_b_1()
+            .border_color(rgb(0xE2E8F0))
+            .child(btn("panel-split-view", "Split view").on_click(cx.listener(
+                |this, _: &ClickEvent, _window, cx| {
+                    this.panel_focus = None;
+                    cx.notify();
+                },
+            )))
+            .child(btn("panel-left-only", left_label).on_click(cx.listener(
+                move |this, _: &ClickEvent, _window, cx| {
+                    this.panel_focus = if this.panel_focus == Some(left_panel) {
+                        None
+                    } else {
+                        Some(left_panel)
+                    };
+                    cx.notify();
+                },
+            )))
+            .child(btn("panel-right-only", right_label).on_click(cx.listener(
+                move |this, _: &ClickEvent, _window, cx| {
+                    this.panel_focus = if this.panel_focus == Some(right_panel) {
+                        None
+                    } else {
+                        Some(right_panel)
+                    };
+                    cx.notify();
+                },
+            )))
+            .child(
+                btn("panel-inspector-only", "Inspector").on_click(cx.listener(
+                    |this, _: &ClickEvent, _window, cx| {
+                        this.panel_focus = if this.panel_focus == Some(PanelFocus::Inspector) {
+                            None
+                        } else {
+                            Some(PanelFocus::Inspector)
+                        };
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                btn(
+                    "panel-toggle-inspector",
+                    if self.show_inspector {
+                        "Hide inspector"
+                    } else {
+                        "Show inspector"
+                    },
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                    this.show_inspector = !this.show_inspector;
+                    if !this.show_inspector && this.panel_focus == Some(PanelFocus::Inspector) {
+                        this.panel_focus = None;
+                    }
+                    cx.notify();
+                })),
+            )
+    }
+
+    fn render_panel_content(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let focused_panel = match (self.tab, self.panel_focus) {
+            (Tab::Gantt, Some(PanelFocus::TaskTable)) => Some(self.render_task_table(cx)),
+            (Tab::Gantt, Some(PanelFocus::Gantt)) => Some(self.render_gantt(cx)),
+            (Tab::Resources, Some(PanelFocus::ResourceList)) => Some(self.render_resource_list(cx)),
+            (Tab::Resources, Some(PanelFocus::Assignments)) => Some(self.render_assignments(cx)),
+            (_, Some(PanelFocus::Inspector)) => Some(self.render_inspector(cx)),
+            _ => None,
+        };
+
+        if let Some(panel) = focused_panel {
+            return div()
+                .flex()
+                .flex_row()
+                .flex_1()
+                .min_w(px(0.))
+                .h_full()
+                .child(panel);
+        }
+
+        let panels = match self.tab {
             Tab::Gantt => div()
                 .flex()
                 .flex_row()
                 .flex_1()
                 .min_w(px(0.))
                 .h_full()
-                .child(self.render_task_table(cx))
+                .child(
+                    div()
+                        .w(px(self.task_table_width))
+                        .flex_shrink_0()
+                        .h_full()
+                        .child(self.render_task_table(cx)),
+                )
+                .child(self.render_splitter(SplitterKind::TaskTable, cx))
                 .child(self.render_gantt(cx)),
             Tab::Resources => div()
                 .flex()
@@ -19,18 +143,87 @@ impl AppView {
                 .flex_1()
                 .min_w(px(0.))
                 .h_full()
-                .child(self.render_resource_list(cx))
+                .child(
+                    div()
+                        .w(px(self.resource_list_width))
+                        .flex_shrink_0()
+                        .h_full()
+                        .child(self.render_resource_list(cx)),
+                )
+                .child(self.render_splitter(SplitterKind::ResourceList, cx))
                 .child(self.render_assignments(cx)),
         };
-        div()
+
+        let workspace = div()
             .flex()
             .flex_row()
             .flex_1()
-            .min_h(px(0.))
-            .w_full()
-            .overflow_hidden()
-            .child(content)
-            .child(self.render_inspector(cx))
+            .min_w(px(0.))
+            .h_full()
+            .child(panels);
+        if self.show_inspector {
+            workspace
+                .child(self.render_splitter(SplitterKind::Inspector, cx))
+                .child(
+                    div()
+                        .w(px(self.inspector_width))
+                        .flex_shrink_0()
+                        .h_full()
+                        .child(self.render_inspector(cx)),
+                )
+        } else {
+            workspace
+        }
+    }
+
+    fn render_splitter(
+        &self,
+        kind: SplitterKind,
+        cx: &mut Context<Self>,
+    ) -> impl gpui::IntoElement {
+        let (id, width) = match kind {
+            SplitterKind::TaskTable => ("task-table-splitter", self.task_table_width),
+            SplitterKind::ResourceList => ("resource-list-splitter", self.resource_list_width),
+            SplitterKind::Inspector => ("inspector-splitter", self.inspector_width),
+        };
+        div()
+            .id(id)
+            .w(px(6.))
+            .h_full()
+            .flex_shrink_0()
+            .bg(rgb(0xE2E8F0))
+            .hover(|style| style.bg(rgb(0x3B82F6)))
+            .cursor_col_resize()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, event: &MouseDownEvent, _window, _cx| {
+                    this.splitter_drag_start = Some(crate::app::SplitterDragStart {
+                        x: event.position.x.as_f32(),
+                        width,
+                    });
+                }),
+            )
+            .on_drag(kind, |_, _, _, cx| cx.new(|_| gpui::Empty))
+            .on_drag_move(cx.listener(
+                move |this, event: &DragMoveEvent<SplitterKind>, _window, cx| {
+                    let Some(start) = this.splitter_drag_start else {
+                        return;
+                    };
+                    let delta = event.event.position.x.as_f32() - start.x;
+                    match event.drag(cx) {
+                        SplitterKind::TaskTable => {
+                            this.task_table_width = (start.width + delta).clamp(300.0, 850.0)
+                        }
+                        SplitterKind::ResourceList => {
+                            this.resource_list_width = (start.width + delta).clamp(260.0, 700.0)
+                        }
+                        SplitterKind::Inspector => {
+                            this.inspector_width = (start.width - delta).clamp(240.0, 600.0)
+                        }
+                    }
+                    cx.notify();
+                },
+            ))
     }
 }
 

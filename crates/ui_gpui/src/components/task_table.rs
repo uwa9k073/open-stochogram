@@ -181,8 +181,9 @@ impl AppView {
         };
 
         div()
-            .w(px(580.))
-            .flex_shrink_0()
+            .w_full()
+            .flex_1()
+            .min_w(px(0.))
             .h_full()
             .flex()
             .flex_col()
