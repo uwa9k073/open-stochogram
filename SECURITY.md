@@ -1,50 +1,49 @@
-# Политика безопасности
+# Security Policy
 
-## Поддерживаемые версии
+## Supported Versions
 
-| Версия | Поддерживается |
+| Version | Supported |
 | --- | --- |
-| `0.2.x` | да |
-| `0.1.x` и старше | нет |
+| `0.2.x` | yes |
+| `0.1.x` and earlier | no |
 
-## Как сообщить об уязвимости
+## Reporting a Vulnerability
 
-Пожалуйста, **не создавайте публичный issue** для уязвимостей. Используйте
-приватное сообщение через GitHub Security Advisories:
+Please **do not create a public issue** for a vulnerability. Report it privately
+through GitHub Security Advisories:
 
 <https://github.com/uwa9k073/open-stochogram/security/advisories/new>
 
-Укажите:
+Please include:
 
-- версию Open Stochogram, ОС и способ установки/сборки;
-- минимальный входной файл или шаги воспроизведения;
-- ожидаемое и фактическое поведение;
-- оценку влияния (например, отказ в обслуживании, чтение/запись за пределами
-  ожидаемого пути, повреждение файла).
+- the Open Stochogram version, operating system, and installation/build method;
+- a minimal input file or reproduction steps;
+- the expected and actual behavior;
+- an impact assessment (for example, denial of service, reading/writing outside
+  the expected path, or file corruption).
 
-Мы постараемся подтвердить получение и сообщить о дальнейших шагах в
-разумный срок. Пожалуйста, не раскрывайте детали публично до выхода
-исправления; после исправления мы можем упомянуть автора сообщения, если он
-этого хочет.
+We will make a reasonable effort to acknowledge your report and provide an
+update on next steps. Please do not disclose details publicly before a fix is
+released. After a fix, we may credit the reporter if they wish.
 
-## Область ответственности
+## Scope
 
-Проект рассматривает как потенциально недоверенный ввод:
+The project treats the following as potentially untrusted input:
 
-- файлы `.stochogram`, `.json`, `.yaml`/`.yml`, `.xml` (MS Project XML) и
-  `.pod` ProjectLibre — парсеры должны отклонять некорректные данные без
-  паник, чрезмерного потребления памяти и без изменения исходного файла;
-- пути, передаваемые через CLI и диалоги открытия/сохранения, включая
-  атомарную запись и временные файлы;
-- данные, попадающие в список недавних проектов.
+- `.stochogram`, `.json`, `.yaml`/`.yml`, `.xml` (MS Project XML), and
+  ProjectLibre `.pod` files. Parsers should reject malformed data without
+  panicking, consuming excessive memory, or modifying the source file;
+- paths supplied through the CLI and open/save dialogs, including atomic writes
+  and temporary files;
+- data stored in the recent-projects list.
 
-Уязвимости в сторонних зависимостях (GPUI, `wgpu`, `serde`, `quick-xml`,
-`roxmltree` и др.) следует по возможности сообщать их мейнтейнерам, а также
-нам, если они затрагивают Open Stochogram. Java-версия ProjectLibre не
-входит в этот репозиторий и не поддерживается здесь.
+Where possible, report vulnerabilities in third-party dependencies (GPUI,
+`wgpu`, `serde`, `quick-xml`, `roxmltree`, etc.) to their maintainers, and to us
+if they affect Open Stochogram. The Java version of ProjectLibre is not part of
+this repository and is not supported here.
 
-## Раскрытие
+## Disclosure
 
-Мы придерживаемся координированного раскрытия: исправление и релиз
-готовятся до публикации деталей. В advisory будет указано, какие версии
-затронуты и что рекомендуется сделать пользователям.
+We follow coordinated disclosure: a fix and release are prepared before details
+are published. The advisory will identify affected versions and recommended
+actions for users.

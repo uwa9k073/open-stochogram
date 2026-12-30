@@ -1,166 +1,170 @@
-# Аудит ProjectLibre, форматов и границы MVP
+# ProjectLibre, File Formats, and MVP Scope Audit
 
-## 1. Что исследовалось
+## 1. Research Scope
 
-В качестве функционального ориентира использовался открытый ProjectLibre
-(upstream-репозиторий `smartqubit/projectlibre`). Исходники Java-версии в
-рабочем дереве Open Stochogram отсутствуют и не изменялись.
+The open-source ProjectLibre project (upstream repository
+`smartqubit/projectlibre`) was used as a functional reference. The Java source
+code is not present in the Open Stochogram working tree and has not been
+modified.
 
-Зафиксированные наблюдения:
+Recorded observations:
 
-- последний коммит upstream — 2015-11-23; проект фактически не развивается;
-- лицензия — CPAL 1.0 с альтернативной ProjectLibre License; условия требуют
-  отдельной юридической проверки перед любым заимствованием кода или ассетов;
-- код, ресурсы и примеры файлов ProjectLibre в Open Stochogram не копировались;
-- для импорта в оригинале используются форматы MS Project XML (namespace
-  `http://schemas.microsoft.com/project`), `.mpp` и собственный `.pod`;
-- ключевые сущности продукта: иерархические задачи и вехи, связи с лагами,
-  рабочие календари, ресурсы и назначения, ограничения дат, суммарные задачи,
-  диаграмма Ганта, таблица задач, расчёт критического пути.
+- the latest upstream commit is dated 2015-11-23; the project is effectively
+  inactive;
+- its license is CPAL 1.0 with an alternative ProjectLibre License; the terms
+  require separate legal review before any code or asset reuse;
+- no ProjectLibre code, resources, or sample files have been copied into Open
+  Stochogram;
+- the original supports MS Project XML (namespace
+  `http://schemas.microsoft.com/project`), `.mpp`, and its own `.pod` format
+  for import;
+- key product entities include hierarchical tasks and milestones, lagged
+  dependencies, work calendars, resources and assignments, date constraints,
+  summary tasks, Gantt charts, task tables, and critical-path calculations.
 
-## 2. Что переносим в MVP (v0.1.0)
+## 2. MVP Scope (v0.1.0)
 
-Цель — заменить ядро планирования и базовый UI, а не повторить весь
-функционал ProjectLibre в первом релизе.
+The goal is to replace the scheduling core and provide a basic UI, not to
+reproduce all ProjectLibre features in the first release.
 
-Вошло в MVP:
+The MVP includes:
 
-- собственное ядро на Rust, не зависящее от UI;
-- задачи, вехи, иерархия (WBS), суммарные задачи;
-- четыре типа связей (FS, SS, FF, SF), рабочие лаги;
-- календарь проекта и переопределения календаря для задач и ресурсов;
-- детерминированный расчёт расписания: прямой проход, ограничения дат
-  (ASAP, SNET, SNLT, MSO, MFO, FNET, FNLT), свёртка суммарных задач,
-  обнаружение циклов;
-- ресурсы (work/material), назначения в процентах, профиль загрузки и
-  предупреждение о перегрузке;
-- критический путь и общий резерв для проектов с единым календарём;
-- нативный версионируемый формат `.stochogram` с атомарной записью и
-  round-trip-тестами;
-- десктопный UI на GPUI: таблица задач, диаграмма Ганта, инспекторы,
-  вкладка ресурсов, undo/redo, горячие клавиши;
-- приложение `app` с моделью документа, командами и защитой от
-  невалидных/нерасчитываемых изменений.
+- a custom Rust core independent of the UI;
+- tasks, milestones, hierarchy (WBS), and summary tasks;
+- four dependency types (FS, SS, FF, SF) and working-time lags;
+- a project calendar and calendar overrides for tasks and resources;
+- deterministic schedule calculation: forward pass, date constraints (ASAP,
+  SNET, SNLT, MSO, MFO, FNET, FNLT), summary-task rollup, and cycle detection;
+- work/material resources, percentage-based assignments, load profiles, and
+  over-allocation warnings;
+- critical path and total float for projects using a single calendar;
+- native, versioned `.stochogram` format with atomic writes and round-trip
+  tests;
+- GPUI desktop UI: task table, Gantt chart, inspectors, Resources tab, undo/redo,
+  and keyboard shortcuts;
+- `app` crate with a document model, commands, and protection against invalid
+  or unschedulable changes.
 
-## 3. Что добавлено в v0.2.0
+## 3. Additions in v0.2.0
 
-- **MS Project XML (MSPDI)**: чтение и запись `.xml` с namespace
-  `http://schemas.microsoft.com/project`; поддержаны задачи, вехи, WBS,
-  заметки, связи FS/SS/FF/SF с лагами, ограничения дат, календари с
-  исключениями, ресурсы и назначения. Покрыто round-trip-тестами. `ALAP`
-  (ConstraintType 1) при импорте отображается в `ASAP`, так как в домене
-  пока нет обратного планирования от поздней даты. Неизвестные элементы
-  игнорируются для совместимости с разными версиями MS Project.
-- **JSON/YAML**: `.json`, `.yaml`, `.yml` используют тот же версионируемый
-  конверт, что и `.stochogram`, с атомарной записью и теми же проверками.
-- **Миграции и совместимость**: v0 (сырой проект) → v1, отказ от будущих
-  версий, `serde(default)` для новых необязательных полей v1.
-- **Диалоги и недавние проекты**: системные `Open…`/`Save As…` через GPUI,
-  список недавних файлов в конфигурационном каталоге пользователя,
-  предупреждение о несохранённых изменениях при New/Open/close и
-  платформенном сочетании выхода (`⌘Q` на macOS, `Ctrl+Q` на других
-  платформах).
-- **CLI/headless**: `check` и `export` без запуска GUI.
-- **Legacy-форматы** `.mpp`/`.pod`: понятная ошибка без изменения файла,
-  исследование ниже.
+- **MS Project XML (MSPDI)**: read and write `.xml` files with the namespace
+  `http://schemas.microsoft.com/project`; supports tasks, milestones, WBS,
+  notes, FS/SS/FF/SF dependencies with lags, date constraints, calendars with
+  exceptions, resources, and assignments. Covered by round-trip tests. On
+  import, `ALAP` (`ConstraintType` 1) maps to `ASAP` because the domain does not
+  yet support backward scheduling from a late date. Unknown elements are
+  ignored to support different MS Project versions.
+- **JSON/YAML**: `.json`, `.yaml`, and `.yml` use the same versioned envelope as
+  `.stochogram`, with atomic writes and the same validations.
+- **Migrations and compatibility**: v0 (raw project) → v1, reject future
+  versions, and use `serde(default)` for new optional v1 fields.
+- **Dialogs and recent projects**: system `Open…`/`Save As…` dialogs through
+  GPUI, a recent-files list in the user's configuration directory, and
+  unsaved-change warnings for New/Open/close and the platform quit shortcut
+  (`⌘Q` on macOS, `Ctrl+Q` elsewhere).
+- **CLI/headless**: `check` and `export` without starting the GUI.
+- **Legacy `.mpp`/`.pod` formats**: clear errors without modifying the file;
+  see the research below.
 
-## 4. Исследование `.pod` и `.mpp` и лицензий
+## 4. `.pod`, `.mpp`, and License Research
 
-Цель этапа — не копировать код ProjectLibre и не принимать поспешных решений,
-а зафиксировать технические и лицензионные ограничения.
+The goal is to document technical and licensing constraints without copying
+ProjectLibre code or making premature decisions.
 
 ### `.pod` (ProjectLibre / OpenProj)
 
-- Собственный формат ProjectLibre. По публичным описаниям, начиная с
-  ProjectLibre 1.5.5, `.pod` хранит две копии плана: сериализованные
-  Java-данные и после разделителя — полноценный MS Project XML (MSPDI) той же
-  модели. В старых версиях ProjectLibre и OpenProj XML-части нет.
-- Реализованный путь импорта без заимствования кода: `extract_pod_xml` ищет
-  последний разделитель `@@@@@@@@@@ProjectLibreSeparator_MSXML@@@@@@@@@@`,
-  извлекает следующий за ним XML-документ и передаёт его в собственный
-  MSPDI-парсер. Проверено на реальных файлах ProjectLibre пользователя
-  (`.pod` с встроенным MSPDI, а также отдельные экспортированные `.xml`).
-- Учтённые особенности экспорта ProjectLibre: интервалы календаря
-  `00:00–00:00` (полные сутки) и `23:00–00:00` (до полуночи), пустые
-  импортированные календари, ссылки ресурсов на отсутствующие календари,
-  служебные назначения `ResourceUID = -65535` и назначения на суммарные
-  задачи, а также FS-связи между суммарными фазами (раскладываются в
-  минимальные связи между листовыми задачами; на реальном проекте итоговая
-  дата окончания совпала с ProjectLibre). Неподдерживаемые типы связей на
-  суммарные задачи пропускаются.
-- Лицензия ProjectLibre (CPAL 1.0 / альтернативная ProjectLibre License) не
-  позволяет без проверки копировать код или ассеты; мы этого не делаем:
-  используется только публично наблюдаемая структура файла и собственный
-  парсер MSPDI.
-- Исходный `.pod` открывается только на чтение и никогда не перезаписывается;
-  сохранение в `.pod` отклоняется с `LegacyFormatUnsupported`. Старые `.pod`
-  без встроенного XML (ProjectLibre < 1.5.5, OpenProj) дают
-  `PodWithoutXml` с подсказкой экспортировать MS Project XML.
+- ProjectLibre's proprietary format. According to public descriptions, starting
+  with ProjectLibre 1.5.5, `.pod` stores two copies of a plan: serialized Java
+  data and, after a delimiter, a complete MS Project XML (MSPDI) representation
+  of the same model. Older ProjectLibre versions and OpenProj do not include
+  the XML section.
+- The implemented import path does not reuse external code:
+  `extract_pod_xml` searches for the last
+  `@@@@@@@@@@ProjectLibreSeparator_MSXML@@@@@@@@@@` delimiter, extracts the XML
+  document that follows, and passes it to the custom MSPDI parser. It has been
+  tested with real user-provided ProjectLibre files (`.pod` with embedded
+  MSPDI, as well as separately exported `.xml` files).
+- ProjectLibre export cases accounted for include calendar intervals
+  `00:00–00:00` (full day) and `23:00–00:00` (until midnight), empty imported
+  calendars, resource references to missing calendars, service assignments
+  (`ResourceUID = -65535`), assignments to summary tasks, and FS dependencies
+  between summary phases (expanded into a minimal set of dependencies between
+  leaf tasks; the resulting finish date matched ProjectLibre on a real
+  project). Unsupported dependency types on summary tasks are skipped.
+- The ProjectLibre license (CPAL 1.0 / alternative ProjectLibre License) does
+  not permit copying code or assets without review. None are copied: the
+  implementation uses only the publicly observable file structure and a custom
+  MSPDI parser.
+- Source `.pod` files are opened read-only and never overwritten; saving to
+  `.pod` is rejected with `LegacyFormatUnsupported`. Older `.pod` files without
+  embedded XML (ProjectLibre < 1.5.5, OpenProj) return `PodWithoutXml` with a
+  suggestion to export to MS Project XML.
 
 ### `.mpp` (Microsoft Project)
 
-- Проприетарный бинарный формат Microsoft Project; официальной открытой
-  спецификации нет. Формат менялся между версиями.
-- Открытые реализации существуют, например MPXJ (Java, GNU LGPL), но:
-  портирование или копирование её кода в Rust-проект под Apache-2.0
-  нежелательно/требует юридической оценки, а подключение MPXJ как внешнего
-  рантайма добавило бы JVM-зависимость и сложность поставки;
-- альтернатива — clean-room парсер по публичным наблюдениям (высокий риск
-  ошибок и поддержки) либо использование MS Project XML как обменного
-  формата. Для v0.2.0 выбран обмен через `.xml`.
-- Сейчас `.mpp` отклоняется с понятной ошибкой до любой записи.
+- Microsoft's proprietary binary format; there is no official public
+  specification, and the format has changed across versions.
+- Open implementations exist, such as MPXJ (Java, GNU LGPL), but porting or
+  copying its code into an Apache-2.0 Rust project is undesirable and would
+  require legal review. Using MPXJ as an external runtime would add a JVM
+  dependency and distribution complexity.
+- Alternatives include a clean-room parser based on public observations
+  (high risk of errors and maintenance burden) or using MS Project XML as an
+  interchange format. For v0.2.0, XML interchange was selected.
+- `.mpp` files are currently rejected with a clear error before any write.
 
-### Итог по лицензиям зависимостей v0.2.0
+### v0.2.0 Dependency License Summary
 
-- `roxmltree` — MIT/Apache-2.0 (чтение XML);
-- `quick-xml` — MIT (экранирование при записи XML);
+- `roxmltree` — MIT/Apache-2.0 (XML reading);
+- `quick-xml` — MIT (escaping when writing XML);
 - `yaml_serde` — MIT/Apache-2.0 (YAML);
 - `serde_json` — MIT/Apache-2.0 (JSON);
-- `dirs` — MIT/Apache-2.0 (конфигурационный каталог).
-- Код, ассеты и примеры ProjectLibre, а также код MPXJ не копировались и не
-  используются.
+- `dirs` — MIT/Apache-2.0 (configuration directory).
+- No ProjectLibre code, assets, or samples, and no MPXJ code, have been copied
+  or used.
 
-## 5. Что сознательно отложено
+## 5. Deliberately Deferred
 
-- Импорт `.mpp` — после отдельной проверки лицензий и тестов на реальных
-  файлах; для миграции используется экспорт в MS Project XML.
-- Старые `.pod` без встроенной MSPDI-части (ProjectLibre < 1.5.5, OpenProj):
-  для них также нужен экспорт в MS Project XML.
-- Стоимость, базовые планы (baselines), выравнивание ресурсов, несколько
-  календарей в обратном проходе CPM, печать и экспорт диаграммы.
-- ALAP/планирование от даты окончания, материал с потреблением запасов.
-- Inline-редактирование таблицы, drag-and-drop, темы и локализация.
+- `.mpp` import, pending separate license review and tests with real files;
+  migration can use MS Project XML export.
+- Older `.pod` files without embedded MSPDI (ProjectLibre < 1.5.5, OpenProj);
+  these also require export to MS Project XML.
+- Costs, baselines, resource leveling, multiple calendars in the backward CPM
+  pass, printing, and chart export.
+- ALAP/backward scheduling from a finish date and material inventory
+  consumption.
+- Inline table editing, drag-and-drop, themes, and localization.
 
-Ошибка открытия или сохранения не должна перезаписывать существующий файл:
-неподдерживаемое расширение отклоняется до записи, а сохранение идёт через
-временный файл и атомарный `rename`.
+An open or save error must not overwrite an existing file: unsupported
+extensions are rejected before writing, and saves use a temporary file followed
+by an atomic `rename`.
 
-## 6. Критерии приёмки
+## 6. Acceptance Criteria
 
-- Workspace собирается и запускается на macOS (проверено локально);
-  ядро не зависит от GPUI и тестируется отдельно.
-- `cargo test --workspace` проходит (78 тестов: домен, календарь, 23
-  интеграционных сценария планировщика, форматы включая MS Project XML,
-  JSON/YAML, миграции, документ, CLI, UI-логика).
-- Сценарий «открыть → изменить → сохранить → открыть» не теряет данные
-  (покрыт round-trip-тестами форматов и тестами `Document`, в том числе для
-  `.xml`, `.json`, `.yaml`, `.yml`).
-- Ошибки `.mpp`/`.pod` и невалидных данных не изменяют существующий файл.
-- Длинный список задач отрисовывается через `uniform_list` с виртуализацией;
-  таблица и Gantt синхронизированы по вертикальной прокрутке.
-- Headless-команды `check` и `export` работают без запуска окна.
+- The workspace builds and runs on macOS (verified locally); the core does not
+  depend on GPUI and can be tested independently.
+- `cargo test --workspace` passes (78 tests: domain, calendar, 23 scheduler
+  integration scenarios, formats including MS Project XML, JSON/YAML,
+  migrations, document, CLI, and UI logic).
+- The “open → edit → save → open” workflow preserves data (covered by format
+  round-trip tests and `Document` tests, including `.xml`, `.json`, `.yaml`, and
+  `.yml`).
+- `.mpp`/`.pod` and invalid-data errors do not modify an existing file.
+- Long task lists render using `uniform_list` virtualization; the table and
+  Gantt chart have synchronized vertical scrolling.
+- Headless `check` and `export` commands work without opening a window.
 
-## 7. Риски и решения
+## 7. Risks and Mitigations
 
-| Риск | Решение |
+| Risk | Mitigation |
 | --- | --- |
-| GPUI < 1.0 и нестабильный API | версии `gpui` и `gpui_platform` зафиксированы на `=0.3.0` |
-| На macOS без Xcode Metal Toolchain не собираются шейдеры | фича `runtime_shaders` у `gpui_platform` |
-| Без `font-kit` macOS-бэкенд GPUI не загружает шрифты и не рисует текст | фича `font-kit` включена явно |
-| Падение/неконсистентность при ошибочной команде | команда применяется к копии, валидируется и планируется до коммита |
-| Порча файла при сохранении | сериализация и валидация в памяти, запись в `.tmp`, `sync_all`, `rename` |
-| Циклические зависимости | явная ошибка планировщика со списком задач цикла |
-| Связи на суммарные задачи | отклоняются валидацией и планировщиком |
-| Будущая версия файла ломает чтение | версия проверяется до десериализации; отказ с `UnsupportedVersion` |
-| Несохранённые изменения теряются при закрытии | `on_window_should_close` + модальный диалог Save/Discard/Cancel |
-| `.mpp`/`.pod` повреждают исходный файл | `.mpp` и запись в `.pod` отклоняются до I/O; `.pod` читается только на чтение и не изменяется |
+| GPUI < 1.0 and unstable API | Pin `gpui` and `gpui_platform` to `=0.3.0` |
+| Shaders do not build on macOS without the Xcode Metal Toolchain | Enable the `runtime_shaders` feature on `gpui_platform` |
+| The macOS GPUI backend does not load fonts or render text without `font-kit` | Explicitly enable the `font-kit` feature |
+| Crash/inconsistent state after a failed command | Apply commands to a copy, validate and schedule before committing |
+| File corruption during save | Serialize and validate in memory, then write to `.tmp`, `sync_all`, and `rename` |
+| Cyclic dependencies | Return an explicit scheduler error listing the cycle tasks |
+| Dependencies on summary tasks | Reject in validation and scheduling |
+| Future file version breaks reading | Check version before deserialization; reject with `UnsupportedVersion` |
+| Unsaved changes lost on close | `on_window_should_close` + Save/Discard/Cancel modal |
+| `.mpp`/`.pod` corrupt source file | Reject `.mpp` and `.pod` writes before I/O; read `.pod` only and never modify it |

@@ -1,17 +1,17 @@
-# Участие в разработке Open Stochogram
+# Contributing to Open Stochogram
 
-Спасибо за интерес к проекту. Open Stochogram — кроссплатформенный планировщик
-на Rust и GPUI; ядро планирования и форматов не зависит от UI. Изменения
-должны сохранять это разделение, детерминированность расчётов и атомарность
-записи файлов.
+Thank you for your interest in the project. Open Stochogram is a
+cross-platform project planner built with Rust and GPUI; the scheduling and
+file-format core is independent of the UI. Changes should preserve this
+separation, deterministic calculations, and atomic file writes.
 
-## Требования
+## Requirements
 
-- Rust **1.100.1** (edition 2024). Версия зафиксирована в
-  `rust-toolchain.toml` и устанавливается автоматически при использовании
+- Rust **1.100.1** (edition 2024). The version is pinned in
+  `rust-toolchain.toml` and installed automatically when using
   [rustup](https://rustup.rs/).
-- На Linux — системные библиотеки для сборки и запуска GPUI (X11 и Wayland),
-  шрифтов и программного Vulkan/GL:
+- On Linux, system libraries are required to build and run GPUI (X11 and
+  Wayland), fonts, and software Vulkan/GL:
 
   ```sh
   sudo apt-get update
@@ -30,27 +30,28 @@
     pkg-config
   ```
 
-- Для локального Linux smoke-теста дополнительно нужны `xvfb`, `xauth`,
-  `x11-xkb-utils` и `ffmpeg` (X11) и/или `sway`, `grim`, `ffmpeg` (Wayland).
-- На macOS сборка работает без Xcode Metal Toolchain благодаря фичам
-  `runtime_shaders` и `font-kit`; см. `crates/ui_gpui/Cargo.toml`.
+- Local Linux smoke tests additionally require `xvfb`, `xauth`,
+  `x11-xkb-utils`, and `ffmpeg` (X11) and/or `sway`, `grim`, and `ffmpeg`
+  (Wayland).
+- On macOS, the `runtime_shaders` and `font-kit` features allow builds without
+  the Xcode Metal Toolchain; see `crates/ui_gpui/Cargo.toml`.
 
-## Сборка и запуск
+## Build and Run
 
 ```sh
 git clone https://github.com/uwa9k073/open-stochogram.git
 cd open-stochogram
 cargo run --locked -p ui_gpui
-# открыть проект:
+# open a project:
 cargo run --locked -p ui_gpui -- fixtures/smoke.stochogram
-# headless-команды:
+# headless commands:
 cargo run --locked -p ui_gpui -- check fixtures/smoke.stochogram
 cargo run --locked -p ui_gpui -- export fixtures/smoke.stochogram /tmp/smoke.xml
 ```
 
-## Проверки перед pull request
+## Checks Before a Pull Request
 
-Все команды должны проходить без предупреждений:
+All commands should pass without warnings:
 
 ```sh
 cargo fmt --all --check
@@ -59,98 +60,97 @@ cargo test --locked --workspace
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
 ```
 
-Те же проверки выполняет CI (`.github/workflows/ci.yml`). Если менялись
-зависимости, обновите `Cargo.lock` (`cargo check --workspace` или
-`cargo update`) и убедитесь, что сборка проходит с `--locked`.
+CI (`.github/workflows/ci.yml`) runs the same checks. If dependencies change,
+update `Cargo.lock` (`cargo check --workspace` or `cargo update`) and verify
+that the build succeeds with `--locked`.
 
-## GUI smoke-тест
+## GUI Smoke Test
 
-Smoke-режим открывает настоящее главное окно `stochogram`, загружает
-`fixtures/smoke.stochogram` (если путь передан), рисует три кадра, ненадолго
-удерживает окно на экране и корректно закрывает его:
+Smoke mode opens the actual `stochogram` main window, loads
+`fixtures/smoke.stochogram` (if a path is supplied), renders three frames,
+briefly keeps the window visible, and closes it cleanly:
 
 ```sh
 cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram
 ```
 
-На Linux для smoke-теста нужен настоящий оконный сервер; автоматический
-headless-режим GPUI считается ошибкой. Переменная
-`STOCHOGRAM_SMOKE_COMPOSITOR` принимает `X11` или `Wayland` (регистр не важен)
-и дополнительно проверяет выбранный бэкенд. Скрипт CI сам запускает
-изолированные Xvfb (X11) или Sway (Wayland) и проверяет бэкенд:
+On Linux, smoke tests require a real window server; GPUI's automatic headless
+mode is treated as an error. The `STOCHOGRAM_SMOKE_COMPOSITOR` variable accepts
+`X11` or `Wayland` (case-insensitive) and additionally checks the selected
+backend. The CI script starts an isolated Xvfb (X11) or Sway (Wayland) and
+checks the backend:
 
 ```sh
 bash .github/scripts/smoke-linux.sh x11
 bash .github/scripts/smoke-linux.sh wayland
 ```
 
-В уже запущенной сессии Wayland можно выполнить напрямую:
+In an existing Wayland session, run:
 
 ```sh
 STOCHOGRAM_SMOKE_COMPOSITOR=Wayland \
   cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram
 ```
 
-На macOS и Windows smoke-тест запускается без дополнительных переменных.
-Если окно не успевает отрисовать три кадра за 60 секунд, smoke завершается с
-ошибкой.
+On macOS and Windows, smoke tests run without additional environment variables.
+If the window does not render three frames within 60 seconds, the smoke test
+fails.
 
-Скрипты CI также записывают видео smoke-окна в `artifacts/`:
-`.github/scripts/smoke-linux.sh` (X11 через `ffmpeg`, Wayland через кадры
-`grim`), `.github/scripts/smoke-macos.sh` (`avfoundation` с запасным вариантом
-через `screencapture`) и `.github/scripts/smoke-windows.ps1` (`gdigrab`).
-Видео загружаются в артефакты workflow; при отсутствии `ffmpeg`/`grim`
-Linux-скрипт предупреждает и всё равно проверяет smoke.
+CI scripts also record smoke-window video in `artifacts/`:
+`.github/scripts/smoke-linux.sh` (X11 via `ffmpeg`, Wayland via `grim` frames),
+`.github/scripts/smoke-macos.sh` (`avfoundation` with `screencapture` fallback),
+and `.github/scripts/smoke-windows.ps1` (`gdigrab`). Videos are uploaded as
+workflow artifacts. If `ffmpeg`/`grim` is unavailable, the Linux script warns
+but still runs the smoke test.
 
-## Непрерывная интеграция
+## Continuous Integration
 
-Workflow `.github/workflows/ci.yml` запускается при push в `develop` и `main`,
-на каждый pull request и вручную (`workflow_dispatch`):
+The `.github/workflows/ci.yml` workflow runs on pushes to `develop` and `main`,
+on every pull request, and manually (`workflow_dispatch`):
 
 - **Formatting** — `cargo fmt --all --check`;
-- **Clippy and docs** — Clippy со всех целей и сборка rustdoc с
-  `-D warnings` на Ubuntu;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS (macos-latest) и
-  Windows 2022;
-- **GUI smoke** — сборка `ui_gpui`, запуск `stochogram smoke` и запись видео
-  на Windows, macOS, Linux X11 (Xvfb) и Linux Wayland (Sway headless + pixman)
-  с загрузкой артефактов `smoke-*`.
+- **Clippy and docs** — Clippy on all targets and rustdoc with `-D warnings`
+  on Ubuntu;
+- **Tests** — `cargo test --locked --workspace` on Ubuntu 24.04, macOS
+  (`macos-latest`), and Windows 2022;
+- **GUI smoke** — build `ui_gpui`, run `stochogram smoke`, and record video on
+  Windows, macOS, Linux X11 (Xvfb), and Linux Wayland (Sway headless + pixman),
+  uploading `smoke-*` artifacts.
 
-Локально шаги Linux-смоука воспроизводятся командами из раздела выше и
-скриптом `.github/scripts/smoke-linux.sh`.
+The Linux smoke steps can be reproduced locally using the commands above and
+`.github/scripts/smoke-linux.sh`.
 
-Workflow `.github/workflows/release.yml` запускается на теги `v*` и вручную,
-собирает архивы `stochogram-<version>-<target>` для Windows, macOS и Linux
-(x86_64 и ARM64) и создаёт черновик GitHub Release с `SHA256SUMS`.
+The `.github/workflows/release.yml` workflow runs on `v*` tags and manually. It
+builds `stochogram-<version>-<target>` archives for Windows, macOS, and Linux
+(x86_64 and ARM64), and creates a draft GitHub Release with `SHA256SUMS`.
 
-## Правила изменений
+## Change Guidelines
 
-- Ядро (`domain`, `scheduler`, `formats`) и `cli` не должны зависеть от GPUI
-  или UI. Зависимости направлены вниз:
+- The core (`domain`, `scheduler`, `formats`) and `cli` must not depend on GPUI
+  or the UI. Dependencies point downward:
   `ui_gpui → cli → app → formats/scheduler → domain`.
-- Версии `gpui` и `gpui_platform` зафиксированы на `=0.3.0`; изменения,
-  требующие другой версии, обсуждайте отдельно.
-- Не копируйте код и ассеты Java-версии ProjectLibre и не изменяйте её;
-  см. `docs/audit.md`.
-- Ошибочная команда не должна менять документ или существующий файл:
-  сохраняйте валидацию до записи и атомарную запись через временный файл.
-- Новое поведение покрывайте тестами; обновляйте `README.md`, `CHANGELOG.md`
-  и `docs/architecture.md`, если меняются CLI, формат, UI или архитектура.
-- Соблюдайте `cargo fmt` (4 пробела, `rustfmt` по умолчанию) и `.editorconfig`.
-  Публичные элементы по возможности снабжайте документацией `///`.
-- Пишите понятные сообщения об ошибках для пользователя (русский или
-  английский в существующем стиле модуля); ошибки форматов и CLI должны
-  подсказывать следующее действие.
+- `gpui` and `gpui_platform` are pinned to `=0.3.0`; discuss changes requiring
+  another version separately.
+- Do not copy code or assets from, or modify, the Java version of ProjectLibre;
+  see `docs/audit.md`.
+- A failed command must not modify the document or an existing file: validate
+  before writing and use atomic writes through a temporary file.
+- Add tests for new behavior. Update `README.md`, `CHANGELOG.md`, and
+  `docs/architecture.md` when changing the CLI, file formats, UI, or
+  architecture.
+- Follow `cargo fmt` (four spaces, default `rustfmt` settings) and
+  `.editorconfig`. Add `///` documentation to public items where appropriate.
+- Write clear user-facing error messages (English, matching the existing
+  module style); format and CLI errors should suggest a next step.
 
-## Коммиты и pull request
+## Commits and Pull Requests
 
-- Делайте небольшие осмысленные коммиты; приветствуется стиль
-  Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `test:`,
-  `refactor:`, `chore:`).
-- В описании PR укажите суть изменения, затронутые крейты и как проверяли
-  (`cargo test`, smoke на нужных платформах).
-- Для изменений UI приложите шаги воспроизведения и, если возможно,
-  платформу/композитор (X11, Wayland, macOS, Windows).
-- Участвуя в проекте, вы соглашаетесь с [Кодексом поведения](CODE_OF_CONDUCT.md).
-- Об уязвимостях сообщайте приватно по правилам [SECURITY.md](SECURITY.md),
-  а не через публичный issue.
+- Make small, meaningful commits. Conventional Commits are encouraged
+  (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `refactor:`, `chore:`).
+- In the PR description, summarize the change, affected crates, and checks run
+  (`cargo test`, smoke tests on relevant platforms).
+- For UI changes, include reproduction steps and, if possible, the platform and
+  compositor (X11, Wayland, macOS, Windows).
+- By participating, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report vulnerabilities privately according to [SECURITY.md](SECURITY.md),
+  not through a public issue.

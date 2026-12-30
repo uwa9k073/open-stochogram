@@ -2,34 +2,36 @@
 
 [![CI](https://github.com/uwa9k073/open-stochogram/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/uwa9k073/open-stochogram/actions/workflows/ci.yml)
 
-Кроссплатформенное десктопное приложение для планирования проектов на Rust и
-GPUI — открытая альтернатива ProjectLibre, развиваемая поэтапно. Текущее
-состояние — `v0.2.0` ([CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md)): задачи
-и вехи, иерархия, связи с лагами, календари, ресурсы и назначения, расчёт
-расписания и критического пути, диаграмма Ганта, сохранение в собственный
-формат `.stochogram`, JSON/YAML, импорт и экспорт MS Project XML, импорт `.pod` ProjectLibre, диалоги
-файлов, недавние проекты, защита несохранённых изменений и headless CLI.
+A cross-platform desktop project planner built with Rust and GPUI — an open
+alternative to ProjectLibre developed incrementally. The current version is
+`v0.2.0` ([CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md)). It supports tasks
+and milestones, hierarchies, lagged dependencies, calendars, resources and
+assignments, schedule and critical-path calculations, Gantt charts, the native
+`.stochogram` format, JSON/YAML, MS Project XML import/export, ProjectLibre
+`.pod` import, file dialogs, recent projects, unsaved-change protection, and a
+headless CLI.
 
-## Быстрый старт
+## Quick Start
 
-Требуется Rust 1.100.1 (edition 2024; версия зафиксирована в
-`rust-toolchain.toml` и устанавливается rustup автоматически).
+Rust 1.100.1 is required (edition 2024; the version is pinned in
+`rust-toolchain.toml` and installed automatically by rustup).
 
 ```sh
 cargo run --locked -p ui_gpui
-# или сразу открыть файл:
+# or open a file directly:
 cargo run --locked -p ui_gpui -- path/to/project.stochogram
-# поддерживаются также .json, .yaml, .yml, .xml (MS Project XML) и .pod ProjectLibre:
+# .json, .yaml, .yml, .xml (MS Project XML), and ProjectLibre .pod are also supported:
 cargo run --locked -p ui_gpui -- path/to/project.xml
 cargo run --locked -p ui_gpui -- path/to/project.pod
 ```
 
-На macOS без Xcode Metal Toolchain сборка работает благодаря фиче
-`runtime_shaders`; фича `font-kit` обязательна для загрузки системных шрифтов
-и рендеринга текста. GPUI зафиксирован на версии `=0.3.0`.
+On macOS, the `runtime_shaders` feature allows builds without the Xcode Metal
+Toolchain; the `font-kit` feature is required to load system fonts and render
+text. GPUI is pinned to `=0.3.0`.
 
-На Linux включены оба бэкенда GPUI — X11 и Wayland (выбор по `WAYLAND_DISPLAY`
-и `DISPLAY`). Для сборки и запуска нужны системные библиотеки:
+Both GPUI backends, X11 and Wayland, are enabled on Linux (selected based on
+`WAYLAND_DISPLAY` and `DISPLAY`). The following system libraries are required
+to build and run:
 
 ```sh
 sudo apt-get install -y --no-install-recommends \
@@ -39,51 +41,51 @@ sudo apt-get install -y --no-install-recommends \
   mesa-vulkan-drivers
 ```
 
-Подробнее о зависимостях и smoke-тестах — в [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for dependencies and smoke-test details.
 
-## Возможности
+## Features
 
-- **Задачи**: создание, редактирование, удаление, вложенность (WBS), суммарные
-  задачи с автоматической свёрткой дат, вехи (длительность 0).
-- **Связи**: FS, SS, FF, SF с рабочими лагами (в том числе отрицательными);
-  связи на суммарные задачи и циклы отклоняются с понятной ошибкой.
-- **Календари**: календарь проекта (Пн–Пт, 08:00–12:00, 13:00–17:00) и
-  переопределения для задач и ресурсов; учитываются выходные и исключения.
-- **Ограничения дат**: ASAP, SNET, SNLT, MSO, MFO, FNET, FNLT.
-- **Ресурсы**: work/material, ёмкость в процентах, назначения на листовые
-  задачи, профиль загрузки, подсветка перегрузки.
-- **Расписание**: детерминированный прямой проход, критический путь и общий
-  резерв при едином календаре проекта.
-- **Форматы файлов**:
-  - `.stochogram` — нативный версионируемый JSON-конверт
+- **Tasks**: create, edit, and delete tasks; nested WBS hierarchy; summary tasks
+  with automatically rolled-up dates; milestones (zero duration).
+- **Dependencies**: FS, SS, FF, SF with working-time lags (including negative
+  lags); dependencies on summary tasks and cycles are rejected with a clear
+  error.
+- **Calendars**: project calendar (Mon–Fri, 08:00–12:00, 13:00–17:00) and
+  task/resource overrides; weekends and exceptions are accounted for.
+- **Date constraints**: ASAP, SNET, SNLT, MSO, MFO, FNET, FNLT.
+- **Resources**: work/material, capacity in percent, assignments to leaf tasks,
+  load profiles, and over-allocation highlighting.
+- **Scheduling**: deterministic forward pass, critical path, and total float
+  when using a single project calendar.
+- **File formats**:
+  - `.stochogram` — native versioned JSON envelope
     (`format: "open-stochogram"`, `version: 1`);
-  - `.json` — тот же конверт в JSON;
-  - `.yaml` / `.yml` — тот же конверт в YAML;
-  - `.xml` — импорт и экспорт MS Project XML (MSPDI, namespace
-    `http://schemas.microsoft.com/project`): задачи, вехи, WBS, заметки,
-    связи с лагами, ограничения дат, календари и исключения, ресурсы,
-    назначения.
-  - `.pod` — импорт ProjectLibre 1.5.5+ (извлекается встроенная MSPDI-часть
-    после разделителя `ProjectLibreSeparator_MSXML`); исходный файл не
-    изменяется. Старые `.pod` без XML-части и `.mpp` дают понятную ошибку с
-    подсказкой экспортировать MS Project XML.
-  - Все сохранения атомарные (временный файл + `rename`) и не перезаписывают
-    существующий файл при ошибке валидации или сериализации.
-- **UI**: таблица задач с виртуализацией, диаграмма Ганта с масштабом и
-  прокруткой, перетаскиваемые разделители и режимы панелей (Split view /
-  отдельная панель / инспектор), инспекторы проекта/задачи/связей, вкладка
-  ресурсов, undo/redo, строка состояния с ошибками.
-- **Файловые операции**: системные диалоги `Open…`/`Save As…`, список
-  недавних проектов (`Recent`, до 10 файлов, хранится в конфигурационном
-  каталоге пользователя), предупреждение о несохранённых изменениях при
-  создании/открытии проекта, закрытии окна и `⌘Q` на macOS / `Ctrl+Q` на других
-  платформах.
-- **Совместимость формата**: миграция v0 → v1, отказ от будущих версий с
-  понятной ошибкой, `serde(default)` для новых необязательных полей v1.
+  - `.json` — the same envelope in JSON;
+  - `.yaml` / `.yml` — the same envelope in YAML;
+  - `.xml` — MS Project XML (MSPDI, namespace
+    `http://schemas.microsoft.com/project`) import and export: tasks,
+    milestones, WBS, notes, lagged dependencies, date constraints, calendars
+    and exceptions, resources, and assignments;
+  - `.pod` — ProjectLibre 1.5.5+ import (the embedded MSPDI section after the
+    `ProjectLibreSeparator_MSXML` delimiter is extracted); the source file is
+    not modified. Older `.pod` files without an XML section and `.mpp` files
+    produce a clear error suggesting export to MS Project XML;
+  - all saves are atomic (temporary file + `rename`) and do not overwrite an
+    existing file if validation or serialization fails.
+- **UI**: virtualized task table, zoomable and scrollable Gantt chart, draggable
+  splitters and panel modes (Split view / single panel / Inspector), project,
+  task, and dependency inspectors, Resources tab, undo/redo, and an error
+  status bar.
+- **File operations**: system `Open…`/`Save As…` dialogs, a `Recent` list of up
+  to 10 projects stored in the user's configuration directory, and warnings
+  about unsaved changes when creating/opening a project, closing the window,
+  or using `⌘Q` on macOS / `Ctrl+Q` on other platforms.
+- **Format compatibility**: v0 → v1 migration, clear rejection of future
+  versions, and `serde(default)` for new optional v1 fields.
 
-## Командная строка (headless)
+## Command Line (Headless)
 
-Тот же бинарник `stochogram` умеет работать без запуска GUI:
+The same `stochogram` binary can run without starting the GUI:
 
 ```sh
 cargo run --locked -p ui_gpui -- --help
@@ -92,31 +94,30 @@ cargo run --locked -p ui_gpui -- export project.xml project.yaml
 cargo run --locked -p ui_gpui -- export project.stochogram project.json
 ```
 
-- `check <PROJECT>` — прочитать, провалидировать и рассчитать расписание,
-  вывести сводку; при ошибке вернуть ненулевой код.
-- `export <INPUT> <OUTPUT>` — проверить расписание и конвертировать между
-  `.stochogram`, `.json`, `.yaml`/`.yml` и `.xml`; на вход также принимаются
-  `.pod` ProjectLibre (атомарная запись).
-- `stochogram [PROJECT]` — запустить GUI, опционально открыв файл.
-- `smoke [PROJECT]` — открыть главное окно, отрисовать три кадра, проверить
-  загрузку проекта и закрыться; используется в CI (см. ниже).
+- `check <PROJECT>` — read, validate, and schedule a project, then print a
+  summary; returns a non-zero exit code on error.
+- `export <INPUT> <OUTPUT>` — validate the schedule and convert between
+  `.stochogram`, `.json`, `.yaml`/`.yml`, and `.xml`; ProjectLibre `.pod` files
+  are also accepted as input. Output writes are atomic.
+- `stochogram [PROJECT]` — start the GUI, optionally opening a file.
+- `smoke [PROJECT]` — open the main window, render three frames, verify project
+  loading, and close; used in CI (see below).
 
-## GUI smoke-тест
+## GUI Smoke Test
 
 ```sh
 cargo run --locked -p ui_gpui -- smoke fixtures/smoke.stochogram
 ```
 
-Команда `smoke` открывает настоящее окно приложения, загружает переданный
-проект (или новый документ), рисует три кадра, ненадолго удерживает окно на
-экране и завершается с кодом 0 только после успешной отрисовки. Ошибка
-открытия файла или окна, а также зависание дольше 60 секунд дают ненулевой
-код.
+The `smoke` command opens a real application window, loads the supplied project
+(or a new document), renders three frames, briefly keeps the window visible, and
+returns exit code 0 only if rendering succeeds. A file/window opening error or
+a hang lasting more than 60 seconds results in a non-zero exit code.
 
-На Linux smoke-тесту нужен оконный сервер (X11 или Wayland); headless-режим
-GPUI отклоняется. Переменная `STOCHOGRAM_SMOKE_COMPOSITOR=X11` или
-`STOCHOGRAM_SMOKE_COMPOSITOR=Wayland` дополнительно проверяет выбранный
-бэкенд. Локально на Linux можно использовать готовый скрипт CI:
+On Linux, smoke tests require a window server (X11 or Wayland); GPUI headless
+mode is rejected. Set `STOCHOGRAM_SMOKE_COMPOSITOR=X11` or
+`STOCHOGRAM_SMOKE_COMPOSITOR=Wayland` to additionally verify the selected
+backend. On Linux, you can use the CI scripts locally:
 
 ```sh
 bash .github/scripts/smoke-linux.sh x11
@@ -125,82 +126,84 @@ bash .github/scripts/smoke-linux.sh wayland
 
 ## CI
 
-Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускается
-при push в `develop`/`main`, на pull request и вручную:
+The [`.github/workflows/ci.yml`](.github/workflows/ci.yml) workflow runs on
+pushes to `develop`/`main`, pull requests, and manual dispatch:
 
 - **Formatting** — `cargo fmt --all --check`;
 - **Clippy and docs** — `cargo clippy --locked --workspace --all-targets -- -D warnings`
-  и `cargo doc --locked --workspace --no-deps` с `RUSTDOCFLAGS=-D warnings`;
-- **Tests** — `cargo test --locked --workspace` на Ubuntu 24.04, macOS (macos-latest) и
-  Windows 2022;
-- **GUI smoke** — `cargo build --locked -p ui_gpui` и
-  `stochogram smoke fixtures/smoke.stochogram` на Windows, macOS, Linux X11
-  (Xvfb) и Linux Wayland (Sway headless с программным рендерингом pixman).
-  Каждый smoke-запуск записывает видео окна скриптами
-  `.github/scripts/smoke-linux.sh`, `smoke-macos.sh` и `smoke-windows.ps1`
-  и загружает его как артефакт `smoke-<backend>` на 7 дней.
+  and `cargo doc --locked --workspace --no-deps` with
+  `RUSTDOCFLAGS=-D warnings`;
+- **Tests** — `cargo test --locked --workspace` on Ubuntu 24.04, macOS
+  (`macos-latest`), and Windows 2022;
+- **GUI smoke** — `cargo build --locked -p ui_gpui` and
+  `stochogram smoke fixtures/smoke.stochogram` on Windows, macOS, Linux X11
+  (Xvfb), and Linux Wayland (Sway headless with pixman software rendering).
+  Each smoke run records window video using `.github/scripts/smoke-linux.sh`,
+  `smoke-macos.sh`, or `smoke-windows.ps1` and uploads it as a `smoke-<backend>`
+  artifact for 7 days.
 
-Linux-смоук сам поднимает изолированный композитор, проверяет соответствие
-`STOCHOGRAM_SMOKE_COMPOSITOR` и печатает его лог при ошибке
-(`.github/scripts/smoke-linux.sh`). Локальные проверки, установка зависимостей
-и правила участия описаны в [CONTRIBUTING.md](CONTRIBUTING.md).
+The Linux smoke script starts an isolated compositor, verifies
+`STOCHOGRAM_SMOKE_COMPOSITOR`, and prints the compositor log on failure
+(`.github/scripts/smoke-linux.sh`). Local checks, dependency setup, and
+contribution guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Релизы
+## Releases
 
-Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml)
-запускается на теги `v*` и вручную (`workflow_dispatch`). Он собирает
-release-бинарники под шесть целей:
+The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow
+runs on `v*` tags and manual dispatch (`workflow_dispatch`). It builds release
+binaries for six targets:
 
-- Windows x86_64 и ARM64 — `.zip`;
-- macOS Apple Silicon и Intel — `.tar.gz`;
-- Linux x86_64 и ARM64 — `.tar.gz`.
+- Windows x86_64 and ARM64 — `.zip`;
+- macOS Apple Silicon and Intel — `.tar.gz`;
+- Linux x86_64 and ARM64 — `.tar.gz`.
 
-В каждом архиве лежат `stochogram` (`stochogram.exe`), `README.md`, `LICENSE`
-и `CHANGELOG.md`. После сборки workflow создаёт или обновляет черновик
-GitHub Release с архивами и файлом контрольных сумм `SHA256SUMS`. При ручном
-запуске тег берётся из версии в `Cargo.toml` (`v<version>`).
+Each archive contains `stochogram` (`stochogram.exe`), `README.md`, `LICENSE`,
+and `CHANGELOG.md`. After building, the workflow creates or updates a draft
+GitHub Release with the archives and `SHA256SUMS`. For manual runs, the tag is
+derived from the version in `Cargo.toml` (`v<version>`).
 
-## Горячие клавиши
+## Keyboard Shortcuts
 
-| Клавиши | Действие |
+| Keys | Action |
 | --- | --- |
-| `⌘S` / `⌘+Shift+S` на macOS; `Ctrl+S` / `Ctrl+Shift+S` на других платформах | сохранить / сохранить как |
-| `⌘O` / `⌘N` / `⌘Q` на macOS; `Ctrl+O` / `Ctrl+N` / `Ctrl+Q` на других платформах | открыть / новый / выход |
-| `⌘Z` / `⌘+Shift+Z` на macOS; `Ctrl+Z` / `Ctrl+Shift+Z` на других платформах | undo / redo |
-| `↑` / `↓` | выбор строки задачи |
-| `Delete` / `⌘+Backspace` на macOS; `Delete` / `Ctrl+Backspace` на других платформах | удалить выбранную задачу |
-| `⌘=` / `⌘-` на macOS; `Ctrl+=` / `Ctrl+-` на других платформах | масштаб диаграммы Ганта |
-| `Esc` | снять фокус с поля ввода |
+| `⌘S` / `⌘+Shift+S` on macOS; `Ctrl+S` / `Ctrl+Shift+S` elsewhere | Save / Save As |
+| `⌘O` / `⌘N` / `⌘Q` on macOS; `Ctrl+O` / `Ctrl+N` / `Ctrl+Q` elsewhere | Open / New / Quit |
+| `⌘Z` / `⌘+Shift+Z` on macOS; `Ctrl+Z` / `Ctrl+Shift+Z` elsewhere | Undo / Redo |
+| `↑` / `↓` | Select a task row |
+| `Delete` / `⌘+Backspace` on macOS; `Delete` / `Ctrl+Backspace` elsewhere | Delete selected task |
+| `⌘=` / `⌘-` on macOS; `Ctrl+=` / `Ctrl+-` elsewhere | Zoom the Gantt chart |
+| `Esc` | Unfocus the input field |
 
-Путь к файлу можно ввести в поле в toolbar и нажать `Load`/`Save` либо
-воспользоваться кнопками `Open…`/`Save As…` с системными диалогами. При
-сохранении без расширения через диалог добавляется `.stochogram`; формат
-существующего расширения (`.json`, `.yaml`, `.yml`, `.xml`) сохраняется.
+Enter a file path in the toolbar and click `Load`/`Save`, or use the system
+`Open…`/`Save As…` dialogs. Saving a name without an extension through the
+dialog appends `.stochogram`; an existing extension (`.json`, `.yaml`, `.yml`,
+`.xml`) is preserved.
 
-## Структура репозитория
+## Repository Structure
 
 ```
-crates/domain     модель проекта, календари, валидация
-crates/scheduler  расчёт расписания, ресурсов, CPM
-crates/formats    .stochogram/.json/.yaml, MS Project XML/.pod, миграции, атомарная запись
-crates/app        документ, команды, undo/redo
-crates/cli        разбор аргументов и headless-команды
-crates/ui_gpui    интерфейс на GPUI, бинарник stochogram
-fixtures/         smoke-проект для GUI-проверок
-.github/          CI/release workflows, Linux-зависимости и скрипты smoke
-docs/audit.md     аудит ProjectLibre, форматов и границы MVP
-docs/architecture.md  архитектурные решения
-CHANGELOG.md      история изменений
-ROADMAP.md        план развития
-CONTRIBUTING.md   локальная разработка, проверки, правила PR
-SECURITY.md       политика сообщения об уязвимостях
-CODE_OF_CONDUCT.md  кодекс поведения
+crates/domain        project model, calendars, validation
+crates/scheduler     schedule, resource loads, CPM
+crates/formats       .stochogram/.json/.yaml, MS Project XML/.pod, migrations, atomic writes
+crates/app           document, commands, undo/redo
+crates/cli           argument parsing and headless commands
+crates/ui_gpui       GPUI interface and stochogram binary
+fixtures/            GUI smoke-test project
+.github/             CI/release workflows, Linux dependencies, smoke scripts
+docs/audit.md        ProjectLibre, format, and MVP-scope audit
+docs/architecture.md architecture decisions
+CHANGELOG.md         change history
+ROADMAP.md           development roadmap
+CONTRIBUTING.md      local development, checks, and PR guidelines
+SECURITY.md          vulnerability reporting policy
+CODE_OF_CONDUCT.md   code of conduct
+AGENTS.md            instructions for AI agents
 ```
 
-Зависимости направлены вниз: `ui_gpui → cli → app → formats/scheduler → domain`.
-Ядро планирования и формат не зависят от UI.
+Dependencies point downward: `ui_gpui → cli → app → formats/scheduler → domain`.
+The scheduling and file-format core does not depend on the UI.
 
-## Проверки
+## Checks
 
 ```sh
 cargo fmt --all --check
@@ -209,24 +212,24 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
 ```
 
-В workspace 82 теста: домен (9), планировщик (8 unit + 23 интеграционных),
-форматы (17), документ (14), CLI (2), UI-логика (9). Дополнительно CI
-проверяет GUI smoke на Windows, macOS, Linux X11 и Linux Wayland.
+The workspace has 82 tests: domain (9), scheduler (8 unit + 23 integration),
+formats (17), document (14), CLI (2), and UI logic (9). CI additionally runs
+GUI smoke tests on Windows, macOS, Linux X11, and Linux Wayland.
 
-## Лицензия и сторонние компоненты
+## License and Third-Party Components
 
-- Open Stochogram распространяется по лицензии [Apache License 2.0](LICENSE).
+- Open Stochogram is distributed under the [Apache License 2.0](LICENSE).
   Copyright [2026] uwa9k073.
-- Код и ассеты ProjectLibre не копировались; см. `docs/audit.md`.
-- GPUI (`gpui`, `gpui_platform`, `gpui_platform_macos` и др.) распространяется
-  по Apache-2.0.
-- Однострочное поле ввода `crates/ui_gpui/src/components/text_input.rs`
-  адаптировано по официальному примеру GPUI `examples/input.rs` (Apache-2.0,
+- ProjectLibre code and assets were not copied; see `docs/audit.md`.
+- GPUI (`gpui`, `gpui_platform`, `gpui_platform_macos`, etc.) is distributed
+  under Apache-2.0.
+- The single-line input field at `crates/ui_gpui/src/components/text_input.rs`
+  is adapted from the official GPUI `examples/input.rs` example (Apache-2.0,
   Zed Industries).
-- `roxmltree` (MIT/Apache-2.0) используется для чтения MS Project XML,
-  `quick-xml` (MIT) — для экранирования при записи XML, `yaml_serde`
-  (MIT/Apache-2.0) — для YAML, `serde_json` (MIT/Apache-2.0) — для JSON,
-  `dirs` (MIT/Apache-2.0) — для конфигурационного каталога.
-- Остальные зависимости перечислены в `Cargo.lock`; перед публикацией
-  рекомендуется проверить их лицензии автоматизированным аудитом (например,
-  `cargo deny` или `cargo license`).
+- `roxmltree` (MIT/Apache-2.0) is used to read MS Project XML, `quick-xml` (MIT)
+  to escape XML on write, `yaml_serde` (MIT/Apache-2.0) for YAML, `serde_json`
+  (MIT/Apache-2.0) for JSON, and `dirs` (MIT/Apache-2.0) for the configuration
+  directory.
+- Other dependencies are listed in `Cargo.lock`; before distribution, their
+  licenses should be checked with an automated audit (for example, `cargo deny`
+  or `cargo license`).

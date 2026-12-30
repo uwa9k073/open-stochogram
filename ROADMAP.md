@@ -1,90 +1,92 @@
-# Roadmap Open Stochogram
+# Open Stochogram Roadmap
 
-Цель проекта — открытая десктопная альтернатива ProjectLibre с надёжным ядром
-планирования на Rust и современным интерфейсом. Работа ведётся поэтапно:
-небольшие изменения, тесты и обратная совместимость нативного формата.
-Java-версия ProjectLibre не изменяется, её код и ассеты не копируются.
+The goal is to provide an open desktop alternative to ProjectLibre with a
+reliable Rust scheduling core and a modern interface. Development proceeds
+incrementally, with small changes, tests, and backward compatibility for the
+native format. The Java version of ProjectLibre is not modified, and its code
+and assets are not copied.
 
-## 0.1.0 — MVP (готово)
+## 0.1.0 — MVP (complete)
 
-- [x] Workspace `domain` / `scheduler` / `formats` / `app` / `ui_gpui`.
-- [x] Задачи, вехи, иерархия, суммарные задачи.
-- [x] Связи FS/SS/FF/SF, лаги, ограничения дат, календари и исключения.
-- [x] Ресурсы, назначения, профиль загрузки, критический путь.
-- [x] Нативный формат `.stochogram` с round-trip-тестами и атомарной записью.
-- [x] UI: таблица задач, диаграмма Ганта, инспекторы, ресурсы, undo/redo,
-      горячие клавиши, виртуализация списка.
-- [x] Документация, аудит ProjectLibre, Apache-2.0.
+- [x] Workspace crates: `domain` / `scheduler` / `formats` / `app` / `ui_gpui`.
+- [x] Tasks, milestones, hierarchy, and summary tasks.
+- [x] FS/SS/FF/SF dependencies, lags, date constraints, calendars, and
+      exceptions.
+- [x] Resources, assignments, load profiles, and critical path.
+- [x] Native `.stochogram` format with round-trip tests and atomic writes.
+- [x] UI: task table, Gantt chart, inspectors, resources, undo/redo, keyboard
+      shortcuts, and list virtualization.
+- [x] Documentation, ProjectLibre audit, and Apache-2.0 license.
 
-## 0.2.0 — Файлы и импорт/экспорт (готово)
+## 0.2.0 — Files and Import/Export (complete)
 
-- [x] Импорт и экспорт MS Project XML (namespace
-      `http://schemas.microsoft.com/project`) с round-trip-тестами.
-- [x] Прямая поддержка JSON и YAML (`.json`, `.yaml`, `.yml`): тот же
-      версионируемый конверт, что и у `.stochogram`, с атомарной записью.
-- [x] Диалоги открытия/сохранения файлов и список недавних проектов.
-- [x] Предупреждение о несохранённых изменениях при закрытии, `Cmd+Q`,
-      создании и открытии проекта.
-- [x] Импорт `.pod` ProjectLibre 1.5.5+: извлечение встроенной MSPDI-части и
-      совместимость с реальными файлами ProjectLibre; старые `.pod` без XML
-      отклоняются с понятной ошибкой без перезаписи исходного файла.
-- [x] Исследование `.mpp` и лицензий: выбран обмен через MS Project XML,
-      `.mpp` отклоняется с понятной ошибкой без перезаписи исходного файла.
-- [x] Командная строка: проверка расписания (`check`) и конвертация
-      (`export`) без запуска GUI.
-- [x] Миграции версий нативного формата и политика совместимости
-      (v0 → v1, отказ от будущих версий, `serde(default)` для новых полей).
+- [x] MS Project XML import and export (namespace
+      `http://schemas.microsoft.com/project`) with round-trip tests.
+- [x] Direct JSON and YAML support (`.json`, `.yaml`, `.yml`): the same
+      versioned envelope as `.stochogram`, with atomic writes.
+- [x] File open/save dialogs and a recent-projects list.
+- [x] Unsaved-changes warning when closing, using `Cmd+Q`, creating a project,
+      or opening another project.
+- [x] ProjectLibre 1.5.5+ `.pod` import: extract the embedded MSPDI section and
+      support real ProjectLibre files; older `.pod` files without XML are
+      rejected with a clear error without overwriting the source.
+- [x] `.mpp` and license research: MS Project XML was selected for data
+      exchange; `.mpp` files are rejected with a clear error without
+      overwriting the source.
+- [x] Command line: check schedules (`check`) and convert files (`export`)
+      without starting the GUI.
+- [x] Native-format version migrations and compatibility policy
+      (v0 → v1, reject future versions, `serde(default)` for new fields).
 
-## 0.2.x — Стабилизация UI, CI и кроссплатформенность (готово)
+## 0.2.x — UI Stabilization, CI, and Cross-Platform Support (complete)
 
-- [x] CI (GitHub Actions): форматирование, Clippy, rustdoc, тесты workspace на
-      Ubuntu/macOS/Windows и GUI smoke на Windows, macOS, Linux X11 и Wayland с
-      видео-артефактами; release workflow для Windows, macOS и Linux.
-- [x] Кроссплатформенное управление: `Ctrl`/`⌘`, подсказки сочетаний в toolbar
-      и прокрутка диаграммы Ганта нормализованными пиксельными событиями.
-- [x] Интерактивная раскладка рабочего пространства: перетаскиваемые
-      разделители с ограничениями ширины, режимы Split view / отдельная панель /
-      Inspector, скрытие и показ инспектора, активные состояния кнопок.
-- [x] Адаптивные таблицы задач, ресурсов и назначений: согласованные гибкие
-      колонки заголовков и строк, обновлённые границы.
-- [x] GPUI unit-тесты раскладки панелей, перетаскивания разделителей,
-      переключения инспектора и синхронизации прокрутки Ганта с таблицей задач.
+- [x] GitHub Actions CI: formatting, Clippy, rustdoc, workspace tests on
+      Ubuntu/macOS/Windows, and GUI smoke tests on Windows, macOS, Linux X11,
+      and Wayland with video artifacts; release workflow for Windows, macOS,
+      and Linux.
+- [x] Cross-platform controls: `Ctrl`/`⌘`, toolbar shortcut hints, and
+      normalized pixel events for Gantt scrolling.
+- [x] Interactive workspace layout: draggable splitters with width limits,
+      Split view / single-panel / Inspector modes, inspector visibility
+      controls, and active button states.
+- [x] Responsive task, resource, and assignment tables with consistent,
+      flexible header and row columns and updated borders.
+- [x] GPUI unit tests for panel layout, splitter dragging, inspector toggling,
+      and synchronized Gantt/task-table scrolling.
 
-## 0.3.0 — Планирование и ресурсы
+## 0.3.0 — Scheduling and Resources
 
-- [ ] Несколько календарей в обратном проходе CPM (общий резерв и критический
-      путь без ограничения `cpm_available`).
-- [ ] Редактор календарей и исключений (праздники, сокращённые дни).
-- [ ] Стоимость задач и ресурсов, бюджеты.
-- [ ] Базовые планы (baselines) и сравнение отклонений.
-- [ ] Выравнивание ресурсов (resource leveling) и профили загрузки по дням.
-- [ ] Материальные ресурсы с потреблением и пополнением запасов.
-- [ ] Календарные швы и настройка параметров расчёта (часы/день, дней/неделя).
+- [ ] Multiple calendars in the backward CPM pass (total float and critical
+      path without the `cpm_available` restriction).
+- [ ] Calendar and exception editor (holidays, shortened workdays).
+- [ ] Task and resource costs, and budgets.
+- [ ] Baselines and variance comparison.
+- [ ] Resource leveling and daily load profiles.
+- [ ] Material resources with consumption and inventory replenishment.
+- [ ] Calendar seams and calculation settings (hours per day, days per week).
 
-## 0.4.0 — UX и производительность
+## 0.4.0 — UX and Performance
 
-- [ ] Inline-редактирование ячеек таблицы и drag-and-drop иерархии.
-- [ ] Перетаскивание и изменение длительности полос на Gantt, создание связей
-      мышью.
-- [ ] Сворачивание/разворачивание суммарных задач, поиск и фильтрация.
-- [ ] Навигация клавиатурой по таблице и инспектору, копирование/вставка
-      задач.
-- [ ] Темы оформления, масштабирование UI, локализация (русский/английский).
-- [ ] Бенчмарки на 10 000+ задач, профилирование расчёта и отрисовки.
-- [ ] Контекстные подсказки и объяснение ограничений/конфликтов расписания.
+- [ ] Inline table-cell editing and drag-and-drop hierarchy management.
+- [ ] Drag and resize Gantt bars, and create dependencies with the mouse.
+- [ ] Collapse/expand summary tasks, search, and filtering.
+- [ ] Keyboard navigation in the table and inspector, and task copy/paste.
+- [ ] Themes, UI scaling, and localization (Russian/English).
+- [ ] Benchmarks for 10,000+ tasks, and profiling of scheduling and rendering.
+- [ ] Contextual help and explanations of schedule constraints/conflicts.
 
-## 1.0.0 — Стабильность и поставка
+## 1.0.0 — Stability and Distribution
 
-- [ ] Стабильный API формата `.stochogram` v1 и гарантия round-trip.
-- [ ] Сборки и установщики для macOS, Linux и Windows.
-- [ ] Полное покрытие ключевых сценариев ProjectLibre для миграции.
-- [ ] Проверка лицензий зависимостей (`cargo deny`), SBOM и релизный процесс.
-- [ ] Пользовательская документация и руководство по миграции.
+- [ ] Stable `.stochogram` v1 format API and round-trip guarantees.
+- [ ] Builds and installers for macOS, Linux, and Windows.
+- [ ] Coverage of key ProjectLibre workflows for migration.
+- [ ] Dependency license checks (`cargo deny`), SBOM, and release process.
+- [ ] User documentation and migration guide.
 
-## Принципы
+## Principles
 
-- Ядро планирования и формат не зависят от UI.
-- Ошибочная операция никогда не портит документ и существующий файл.
-- Детерминированность расписания и воспроизводимость тестов.
-- Никакого копирования кода/ассетов ProjectLibre без проверки лицензий.
-- Обратная совместимость файлов по мере роста версий формата.
+- The scheduling core and file format do not depend on the UI.
+- A failed operation must never damage the document or an existing file.
+- Scheduling must be deterministic and tests reproducible.
+- Do not copy ProjectLibre code/assets without a license review.
+- Preserve file backward compatibility as the format evolves.

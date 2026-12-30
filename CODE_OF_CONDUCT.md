@@ -1,45 +1,44 @@
-# Кодекс поведения
+# Code of Conduct
 
-Проект Open Stochogram следует [Contributor Covenant, версия 2.1][cc21].
-Мы хотим, чтобы участие в проекте было свободным от притеснений для всех,
-независимо от опыта, внешности, идентичности, языка, религии или взглядов.
+The Open Stochogram project follows the [Contributor Covenant, version 2.1][cc21].
+We want participation in the project to be free from harassment for everyone,
+regardless of experience, appearance, identity, language, religion, or beliefs.
 
-## Ожидаемое поведение
+## Expected Behavior
 
-- Уважайте собеседников и исходите из добрых намерений.
-- Давайте конструктивную обратную связь, обсуждайте код и решения, а не
-  личности.
-- Будьте терпимы к ошибкам и опечаткам; новичкам нужна поддержка.
-- Уважайте приватность и не публикуйте личные данные других участников.
+- Treat others with respect and assume good intent.
+- Give constructive feedback and discuss code and decisions, not people.
+- Be patient with mistakes and typos; newcomers need support.
+- Respect privacy and do not publish other contributors' personal information.
 
-## Недопустимое поведение
+## Unacceptable Behavior
 
-- Оскорбления, угрозы, травля, преследование и сексуализированные
-  комментарии.
-- Публикация чужих персональных данных без разрешения.
-- Спам, намеренная дезорганизация обсуждений и троллинг.
-- Иное поведение, которое разумно считать неуместным в профессиональном
-  сообществе.
+- Insults, threats, bullying, harassment, or sexualized comments.
+- Publishing another person's personal information without permission.
+- Spam, deliberate disruption of discussions, or trolling.
+- Other behavior that could reasonably be considered inappropriate in a
+  professional community.
 
-## Область применения
+## Scope
 
-Кодекс действует в issues, pull request, обсуждениях, чатах и других
-пространствах проекта, а также когда участник представляет проект публично.
+This Code applies to issues, pull requests, discussions, chats, and other
+project spaces, as well as when a participant represents the project publicly.
 
-## Сообщение о нарушении
+## Reporting
 
-Сообщить о нарушении можно приватно мейнтейнеру репозитория через GitHub
-([@uwa9k073](https://github.com/uwa9k073)); для конфиденциальных сообщений
-также можно использовать приватные GitHub Security Advisories. Все обращения
-рассматриваются конфиденциально. Мейнтейнеры вправе модерировать обсуждения,
-предупреждать, временно ограничивать или исключать участников при нарушении
-кодекса.
+You can report a violation privately to the repository maintainer through GitHub
+([@uwa9k073](https://github.com/uwa9k073)); private GitHub Security Advisories
+can also be used for confidential reports. All reports will be handled
+confidentially. Maintainers may moderate discussions, issue warnings,
+temporarily restrict participation, or remove participants for violating this
+Code.
 
-## Атрибуция
+## Attribution
 
-Адаптировано из [Contributor Covenant][home], версия 2.1, доступной по
-лицензии [CC BY 4.0][cc-by]. Текст Contributor Covenant распространяется на
-этот документ в неизменной части; перевод носит справочный характер.
+Adapted from [Contributor Covenant][home], version 2.1, available under the
+[CC BY 4.0][cc-by] license. The unmodified portions of the Contributor Covenant
+text remain subject to that license; this translation is provided for
+informational purposes.
 
 [home]: https://www.contributor-covenant.org/
 [cc21]: https://www.contributor-covenant.org/version/2/1/code_of_conduct/
