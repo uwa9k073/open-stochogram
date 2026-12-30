@@ -38,21 +38,53 @@ and assets are not copied.
 - [x] Native-format version migrations and compatibility policy
       (v0 → v1, reject future versions, `serde(default)` for new fields).
 
-## 0.2.x — UI Stabilization, CI, and Cross-Platform Support (complete)
+## 0.2.1 — CI, Smoke Tests, and Project Tooling (complete)
 
-- [x] GitHub Actions CI: formatting, Clippy, rustdoc, workspace tests on
-      Ubuntu/macOS/Windows, and GUI smoke tests on Windows, macOS, Linux X11,
-      and Wayland with video artifacts; release workflow for Windows, macOS,
-      and Linux.
-- [x] Cross-platform controls: `Ctrl`/`⌘`, toolbar shortcut hints, and
-      normalized pixel events for Gantt scrolling.
+- [x] GitHub Actions CI: formatting, Clippy, rustdoc (`-D warnings`), and
+      workspace tests on Ubuntu, macOS, and Windows.
+- [x] GUI smoke mode (`stochogram smoke [PROJECT]`) with
+      `fixtures/smoke.stochogram`, Linux X11/Wayland smoke tests, and smoke
+      video artifacts.
+- [x] Release workflow for Windows, macOS, and Linux archives with `SHA256SUMS`.
+- [x] GPUI Linux `x11` and `wayland` backends in one binary.
+- [x] Project documentation and tooling: `CONTRIBUTING.md`, `SECURITY.md`,
+      `CODE_OF_CONDUCT.md`, `rust-toolchain.toml` (Rust 1.100.1),
+      `.editorconfig`, and updated README and architecture docs.
+
+## 0.2.2 — Cross-Platform Input (complete)
+
+- [x] Platform-aware shortcuts: `⌘` on macOS and `Ctrl` on Windows/Linux for
+      application commands, text editing, delete, zoom, and quit; character
+      palette only on macOS.
+- [x] Toolbar shortcut hints match the platform.
+- [x] Gantt scrolling handles normalized pixel events, including line-based
+      scrolling.
+
+## 0.2.3 — Interactive Panels and Table Layout (complete)
+
 - [x] Interactive workspace layout: draggable splitters with width limits,
       Split view / single-panel / Inspector modes, inspector visibility
       controls, and active button states.
-- [x] Responsive task, resource, and assignment tables with consistent,
-      flexible header and row columns and updated borders.
+- [x] Responsive task, resource, and assignment tables with consistent
+      flexible columns and updated borders.
 - [x] GPUI unit tests for panel layout, splitter dragging, inspector toggling,
       and synchronized Gantt/task-table scrolling.
+
+## 0.2.4 — Scrollbars and Gantt Calendar (planned)
+
+The follow-up starts after `v0.2.3`:
+
+- [ ] Custom GPUI scrollbars for the task table, Gantt body, resource list,
+      assignments table, and inspector, including a draggable horizontal
+      scrollbar for the Gantt timeline.
+- [ ] Show the year in task start and finish dates (table, selected-task
+      inspector, and project summary where relevant).
+- [ ] Two-tier Gantt calendar header that always shows the year and month and
+      displays weekdays at every zoom level.
+- [ ] Clearly mark weekends in the Gantt header and chart body, including on
+      selected rows.
+- [ ] Add unit/GPUI tests for the new UI behavior and synchronize
+      `CHANGELOG.md`, `README.md`, and `docs/architecture.md`.
 
 ## 0.3.0 — Scheduling and Resources
 

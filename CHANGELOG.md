@@ -7,6 +7,42 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Documentation**: all documentation and guides translated to English.
+
+## [0.2.3] — 2026-12-30
+
+### Added
+
+- **GPUI UI tests**: added `gpui` with `test-support` as a dev dependency;
+  added tests for panel layout and width constraints, inspector visibility and
+  focus consistency, splitter dragging, and visibility of the last task-table
+  row while scrolling the Gantt chart.
+
+### Changed
+
+- **Resizable panels**: vertical splitters can be dragged to change the widths
+  of the task table, Gantt chart, resource list, assignments, and inspector.
+  Widths account for the available window width and panel minimums/maximums.
+  Buttons above the workspace can expand a panel to fill the available space,
+  return to Split view, hide/show the inspector, and indicate the active mode;
+  showing the inspector from single-panel mode returns to Split view.
+- **Task, resource, and assignment tables**: headers and rows use consistent,
+  flexible columns and expand to the panel width; updated border colors and
+  removed unnecessary bottom grid lines from the task table.
+
+## [0.2.2] — 2026-12-28
+
+### Changed
+
+- **Cross-platform controls**: application and text-editing shortcuts use
+  `Ctrl` on Windows/Linux and `⌘` on macOS; the character palette is available
+  only on macOS. Toolbar shortcut hints match the platform, and Gantt scrolling
+  handles normalized pixel events, including line-based scrolling.
+
+## [0.2.1] — 2026-12-27
+
 ### Added
 
 - **CI (GitHub Actions)**: `.github/workflows/ci.yml` workflow with formatting,
@@ -34,26 +70,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `CODE_OF_CONDUCT.md`, `rust-toolchain.toml` (Rust 1.100.1), and
   `.editorconfig`; README now includes a CI badge, Linux dependencies, smoke
   tests, and workflow details; updated `docs/architecture.md`.
-- **GPUI UI tests**: added `gpui` with `test-support` as a dev dependency;
-  added tests for panel layout and width constraints, inspector visibility and
-  focus consistency, splitter dragging, and visibility of the last task-table
-  row while scrolling the Gantt chart.
-
-### Changed
-
-- **Resizable panels**: vertical splitters can be dragged to change the widths
-  of the task table, Gantt chart, resource list, assignments, and inspector.
-  Widths account for the available window width and panel minimums/maximums.
-  Buttons above the workspace can expand a panel to fill the available space,
-  return to Split view, hide/show the inspector, and indicate the active mode;
-  showing the inspector from single-panel mode returns to Split view.
-- **Task, resource, and assignment tables**: headers and rows use consistent,
-  flexible columns and expand to the panel width; updated border colors and
-  removed unnecessary bottom grid lines from the task table.
-- **Cross-platform controls**: application and text-editing shortcuts use
-  `Ctrl` on Windows/Linux and `⌘` on macOS; the character palette is available
-  only on macOS. Toolbar shortcut hints match the platform, and Gantt scrolling
-  handles normalized pixel events, including line-based scrolling.
 
 ## [0.2.0] — 2026-12-26
 
@@ -79,9 +95,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   the user's configuration directory (`dirs`), with a `Recent` panel for
   one-click opening and clearing; missing files are discarded on load.
 - **Unsaved-change protection**: modal save/cancel/discard dialog when creating
-  a project, opening another file, closing the window, using `⌘Q` on macOS /
-  `Ctrl+Q` elsewhere, or closing the window through the system
-  (`Window::on_window_should_close`).
+  a project, opening another file, closing the window, using `Cmd+Q`, or closing
+  the window through the system (`Window::on_window_should_close`).
 - **CLI/headless** (`cli` crate, `stochogram` binary): `check <PROJECT>`
   validates a project and prints a schedule summary; `export <INPUT> <OUTPUT>`
   converts between `.stochogram`, `.json`, `.yaml`/`.yml`, and `.xml`; also
@@ -120,7 +135,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   instead of leaving it running without a window; unsaved changes are
   intercepted by the dialog.
 
-## [0.1.0] — 2026-12-24
+## [0.1.0] — 2026-12-25
 
 First working MVP.
 
@@ -147,8 +162,8 @@ First working MVP.
   px/day, and synchronized scrolling; project, task, dependency, and resource
   inspectors; Resources tab with peak load and over-allocation warnings; error
   status bar; open a file from a command-line argument.
-- **Keyboard shortcuts**: `⌘` on macOS and `Ctrl` on other platforms for
-  Save/Open/New/Quit, Undo/Redo, delete, and zoom; `↑/↓`, `Delete`, `Esc`.
+- **Keyboard shortcuts**: `Cmd+S/O/N/Q`, `Cmd+Z/Shift+Z`, `↑/↓`,
+  `Delete/Cmd+Backspace`, `Cmd+=/-`, `Esc`.
 - **Tests**: 64 tests (domain, calendar, 23 scheduler integration scenarios,
   format round-trips and errors, document commands, UI logic).
 - **macOS builds**: `runtime_shaders` (no Xcode Metal Toolchain required) and
