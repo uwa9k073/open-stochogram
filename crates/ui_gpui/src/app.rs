@@ -18,6 +18,29 @@ pub(crate) enum Tab {
     Resources,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PanelFocus {
+    TaskTable,
+    Gantt,
+    ResourceList,
+    Assignments,
+    Inspector,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum SplitterKind {
+    TaskTable,
+    ResourceList,
+    Inspector,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct SplitterDragStart {
+    pub(crate) x: f32,
+    pub(crate) width: f32,
+    pub(crate) kind: SplitterKind,
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) enum PendingAction {
     New,
@@ -29,6 +52,12 @@ pub(crate) struct AppView {
     pub(crate) document: Document,
     pub(crate) focus_handle: gpui::FocusHandle,
     pub(crate) tab: Tab,
+    pub(crate) panel_focus: Option<PanelFocus>,
+    pub(crate) show_inspector: bool,
+    pub(crate) task_table_width: f32,
+    pub(crate) resource_list_width: f32,
+    pub(crate) inspector_width: f32,
+    pub(crate) splitter_drag_start: Option<SplitterDragStart>,
     pub(crate) selected_task: Option<TaskId>,
     pub(crate) selected_resource: Option<ResourceId>,
     pub(crate) selected_dependency: Option<DependencyId>,
@@ -87,6 +116,12 @@ impl AppView {
             document,
             focus_handle: cx.focus_handle(),
             tab: Tab::Gantt,
+            panel_focus: None,
+            show_inspector: true,
+            task_table_width: 580.0,
+            resource_list_width: 360.0,
+            inspector_width: 340.0,
+            splitter_drag_start: None,
             selected_task: None,
             selected_resource: None,
             selected_dependency: None,
@@ -176,6 +211,16 @@ impl AppView {
             .update(cx, |input, cx| input.set_content(start, cx));
         self.gantt_offset_days = 0.0;
         self.table_scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.resource_scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.assignment_scroll
             .0
             .borrow()
             .base_handle

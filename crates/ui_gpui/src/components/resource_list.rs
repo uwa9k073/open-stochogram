@@ -17,13 +17,35 @@ impl AppView {
             .w_full()
             .bg(rgb(0xEEF2F7))
             .border_b_1()
-            .border_color(rgb(0xD8DEE8))
+            .border_color(rgb(0x94A3B8))
             .text_size(px(10.))
             .font_weight(FontWeight::BOLD)
             .text_color(rgb(0x475569))
-            .child(div().w(px(40.)).px(px(6.)).child("ID"))
-            .child(div().w(px(140.)).px(px(6.)).child("RESOURCE"))
-            .child(div().w(px(64.)).px(px(6.)).child("CAP"))
+            .child(
+                div()
+                    .w(px(40.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("ID"),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("RESOURCE"),
+            )
+            .child(
+                div()
+                    .w(px(64.))
+                    .px(px(6.))
+                    .border_r_1()
+                    .border_color(rgb(0xCBD5E1))
+                    .child("CAP"),
+            )
             .child(div().w(px(110.)).px(px(6.)).child("PEAK LOAD"));
 
         let body: gpui::AnyElement = if count == 0 {
@@ -40,6 +62,8 @@ impl AppView {
             div()
                 .id("resource-list-body")
                 .relative()
+                .flex()
+                .flex_col()
                 .flex_1()
                 .min_h(px(0.))
                 .w_full()
@@ -88,22 +112,39 @@ impl AppView {
                                         } else {
                                             rgb(0xFAFBFC)
                                         })
+                                        .border_b_1()
+                                        .border_color(rgb(0xCBD5E1))
                                         .hover(|style| style.bg(rgb(0xEFF6FF)))
                                         .text_size(px(12.))
                                         .cursor_pointer()
                                         .on_click(click)
                                         .child(
-                                            div().w(px(40.)).px(px(6.)).child(format!("{}", id.0)),
+                                            div()
+                                                .w(px(40.))
+                                                .px(px(6.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
+                                                .child(format!("{}", id.0)),
                                         )
                                         .child(
                                             div()
-                                                .w(px(140.))
+                                                .flex_1()
+                                                .min_w(px(0.))
                                                 .px(px(6.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
                                                 .whitespace_nowrap()
                                                 .truncate()
                                                 .child(name),
                                         )
-                                        .child(div().w(px(64.)).px(px(6.)).child(capacity))
+                                        .child(
+                                            div()
+                                                .w(px(64.))
+                                                .px(px(6.))
+                                                .border_r_1()
+                                                .border_color(rgb(0xDDE3EA))
+                                                .child(capacity),
+                                        )
                                         .child(
                                             div()
                                                 .w(px(110.))
@@ -129,21 +170,23 @@ impl AppView {
                             items
                         }),
                     )
-                    .size_full()
+                    .flex_1()
+                    .w_full()
                     .track_scroll(&self.resource_scroll),
                 )
                 .into_any_element()
         };
 
         div()
-            .w(px(360.))
-            .flex_shrink_0()
-            .h_full()
+            .w_full()
+            .flex_1()
+            .min_w(px(0.))
+            .min_h(px(0.))
             .flex()
             .flex_col()
             .bg(rgb(0xFFFFFF))
             .border_r_1()
-            .border_color(rgb(0xE2E8F0))
+            .border_color(rgb(0x94A3B8))
             .child(header)
             .child(body)
     }

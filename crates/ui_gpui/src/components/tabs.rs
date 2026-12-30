@@ -43,6 +43,7 @@ impl AppView {
                 tab_button("tab-gantt", "Tasks & Gantt", self.tab == Tab::Gantt).on_click(
                     cx.listener(|this, _: &ClickEvent, _window, cx| {
                         this.tab = Tab::Gantt;
+                        this.panel_focus = None;
                         cx.notify();
                     }),
                 ),
@@ -51,6 +52,7 @@ impl AppView {
                 tab_button("tab-resources", "Resources", self.tab == Tab::Resources).on_click(
                     cx.listener(|this, _: &ClickEvent, _window, cx| {
                         this.tab = Tab::Resources;
+                        this.panel_focus = None;
                         cx.notify();
                     }),
                 ),

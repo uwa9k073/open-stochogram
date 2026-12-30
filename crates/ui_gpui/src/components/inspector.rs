@@ -11,14 +11,15 @@ impl AppView {
             self.render_resource_inspector(cx)
         };
         div()
-            .w(px(340.))
-            .flex_shrink_0()
+            .w_full()
+            .flex_1()
+            .min_w(px(0.))
             .h_full()
             .flex()
             .flex_col()
             .bg(rgb(0xFFFFFF))
             .border_l_1()
-            .border_color(rgb(0xE2E8F0))
+            .border_color(rgb(0x94A3B8))
             .child(
                 div()
                     .h(px(HEADER_HEIGHT))

@@ -64,7 +64,7 @@ impl AppView {
             .w_full()
             .bg(rgb(0xF8FAFC))
             .border_b_1()
-            .border_color(rgb(0xD8DEE8))
+            .border_color(rgb(0x94A3B8))
             .overflow_hidden()
             .children(labels)
     }
@@ -92,11 +92,12 @@ impl AppView {
             .flex_1()
             .min_w(px(0.))
             .min_h(px(0.))
-            .h_full()
             .bg(rgb(0xFFFFFF))
             .child(self.render_gantt_header())
             .child(
                 div()
+                    .id("gantt-body")
+                    .debug_selector(|| "gantt-body".to_owned())
                     .relative()
                     .flex_1()
                     .min_h(px(0.))
@@ -119,7 +120,7 @@ impl AppView {
                         }
                         cx.notify();
                     }))
-                    .child(canvas_el),
+                    .child(div().size_full().child(canvas_el)),
             )
     }
 }
