@@ -5,6 +5,7 @@ use gpui::{ClickEvent, Context, FontWeight, div, prelude::*, px, rgb, uniform_li
 use app::Command;
 
 use crate::app::AppView;
+use crate::components::scrollbar::ScrollbarKind;
 use crate::components::widgets::{field_box, primary_btn};
 use crate::constants::{HEADER_HEIGHT, ROW_HEIGHT};
 use crate::formatting::{fmt_minutes, input_text, parse_percent, parse_task_id};
@@ -218,6 +219,7 @@ impl AppView {
                     .w_full()
                     .track_scroll(&self.assignment_scroll),
                 )
+                .child(self.render_scrollbar(ScrollbarKind::Assignments, cx))
                 .into_any_element()
         };
 

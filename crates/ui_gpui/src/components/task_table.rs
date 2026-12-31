@@ -51,13 +51,13 @@ impl AppView {
             )
             .child(
                 div()
-                    .w(px(112.))
+                    .w(px(136.))
                     .px(px(6.))
                     .border_r_1()
                     .border_color(rgb(0xCBD5E1))
                     .child("START"),
             )
-            .child(div().w(px(112.)).px(px(6.)).child("FINISH"));
+            .child(div().w(px(136.)).px(px(6.)).child("FINISH"));
 
         let body: gpui::AnyElement = if rows.is_empty() {
             div()
@@ -199,7 +199,7 @@ impl AppView {
                                         )
                                         .child(
                                             div()
-                                                .w(px(112.))
+                                                .w(px(136.))
                                                 .px(px(6.))
                                                 .border_r_1()
                                                 .border_color(rgb(0xDDE3EA))
@@ -210,7 +210,7 @@ impl AppView {
                                         )
                                         .child(
                                             div()
-                                                .w(px(112.))
+                                                .w(px(136.))
                                                 .px(px(6.))
                                                 .whitespace_nowrap()
                                                 .truncate()

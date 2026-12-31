@@ -5,11 +5,13 @@ use chrono::Local;
 use domain::{
     AssignmentId, ConstraintType, DependencyId, DependencyType, ResourceId, ResourceKind, TaskId,
 };
-use gpui::{Context, UniformListScrollHandle, Window, point, px};
+use gpui::{Context, ScrollHandle, UniformListScrollHandle, Window, point, px};
 
+use crate::components::scrollbar::{ScrollbarDrag, ScrollbarGeometryStore};
 use crate::components::text_input::TextInput;
 use crate::components::widgets::field;
 use crate::formatting::fmt_dt;
+use crate::gantt::GanttScale;
 use crate::recent;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -71,11 +73,14 @@ pub(crate) struct AppView {
     pub(crate) constraint_type: ConstraintType,
     pub(crate) dep_kind: DependencyType,
     pub(crate) resource_kind: ResourceKind,
-    pub(crate) gantt_pixels_per_day: f32,
+    pub(crate) gantt_scale: GanttScale,
     pub(crate) gantt_offset_days: f32,
     pub(crate) table_scroll: UniformListScrollHandle,
     pub(crate) resource_scroll: UniformListScrollHandle,
     pub(crate) assignment_scroll: UniformListScrollHandle,
+    pub(crate) inspector_scroll: ScrollHandle,
+    pub(crate) scrollbar_geometry: ScrollbarGeometryStore,
+    pub(crate) scrollbar_drag: Option<ScrollbarDrag>,
     pub(crate) path_input: gpui::Entity<TextInput>,
     pub(crate) project_name_input: gpui::Entity<TextInput>,
     pub(crate) project_start_input: gpui::Entity<TextInput>,
@@ -135,11 +140,14 @@ impl AppView {
             constraint_type: ConstraintType::AsSoonAsPossible,
             dep_kind: DependencyType::FinishToStart,
             resource_kind: ResourceKind::Work,
-            gantt_pixels_per_day: 32.0,
+            gantt_scale: GanttScale::WeeksDays,
             gantt_offset_days: 0.0,
             table_scroll: UniformListScrollHandle::new(),
             resource_scroll: UniformListScrollHandle::new(),
             assignment_scroll: UniformListScrollHandle::new(),
+            inspector_scroll: ScrollHandle::new(),
+            scrollbar_geometry: ScrollbarGeometryStore::new(),
+            scrollbar_drag: None,
             path_input: field(cx, "project.stochogram", ""),
             project_name_input,
             project_start_input,
@@ -225,6 +233,8 @@ impl AppView {
             .borrow()
             .base_handle
             .set_offset(point(px(0.), px(0.)));
+        self.inspector_scroll.set_offset(point(px(0.), px(0.)));
+        self.scrollbar_drag = None;
     }
 
     pub(crate) fn select_task(&mut self, id: TaskId, cx: &mut Context<Self>) {

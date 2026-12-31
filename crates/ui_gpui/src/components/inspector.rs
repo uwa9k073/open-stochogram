@@ -1,6 +1,7 @@
 use gpui::{Context, FontWeight, div, prelude::*, px, rgb};
 
 use crate::app::{AppView, Tab};
+use crate::components::scrollbar::ScrollbarKind;
 use crate::constants::HEADER_HEIGHT;
 
 impl AppView {
@@ -14,6 +15,7 @@ impl AppView {
             .w_full()
             .flex_1()
             .min_w(px(0.))
+            .min_h(px(0.))
             .h_full()
             .flex()
             .flex_col()
@@ -40,15 +42,28 @@ impl AppView {
             )
             .child(
                 div()
-                    .id("inspector-scroll")
-                    .flex_1()
-                    .min_h(px(0.))
-                    .overflow_y_scroll()
-                    .p_3()
+                    .relative()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .child(body),
+                    .flex_1()
+                    .min_h(px(0.))
+                    .w_full()
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .id("inspector-scroll")
+                            .flex_1()
+                            .min_h(px(0.))
+                            .w_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.inspector_scroll)
+                            .p_3()
+                            .flex()
+                            .flex_col()
+                            .gap_3()
+                            .child(body),
+                    )
+                    .child(self.render_scrollbar(ScrollbarKind::Inspector, cx)),
             )
     }
 }

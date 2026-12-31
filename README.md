@@ -4,7 +4,7 @@
 
 A cross-platform desktop project planner built with Rust and GPUI — an open
 alternative to ProjectLibre developed incrementally. The current version is
-`v0.2.0` ([CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md)). It supports tasks
+`v0.2.4` ([CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md)). It supports tasks
 and milestones, hierarchies, lagged dependencies, calendars, resources and
 assignments, schedule and critical-path calculations, Gantt charts, the native
 `.stochogram` format, JSON/YAML, MS Project XML import/export, ProjectLibre
@@ -72,10 +72,17 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for dependencies and smoke-test details.
     produce a clear error suggesting export to MS Project XML;
   - all saves are atomic (temporary file + `rename`) and do not overwrite an
     existing file if validation or serialization fails.
-- **UI**: virtualized task table, zoomable and scrollable Gantt chart, draggable
-  splitters and panel modes (Split view / single panel / Inspector), project,
-  task, and dependency inspectors, Resources tab, undo/redo, and an error
-  status bar.
+- **UI**: virtualized task table, zoomable and scrollable Gantt chart with a
+  ProjectLibre-style two-tier calendar header (Year / Quarter, Year / Month,
+  Month / Week, Week / Day, and Day / Hour presets, coarser unit on top and
+  finer unit below; Week / Day groups the top row by weeks labelled with the
+  week start date) and clear weekend shading, custom draggable scrollbars
+  including a horizontal Gantt timeline scrollbar, a single shared vertical
+  scrollbar for the task table and Gantt timeline, a fixed overlay scrollbar
+  for the inspector, dates with the year,
+  draggable splitters and panel
+  modes (Split view / single panel / Inspector), project, task, and dependency
+  inspectors, Resources tab, undo/redo, and an error status bar.
 - **File operations**: system `Open…`/`Save As…` dialogs, a `Recent` list of up
   to 10 projects stored in the user's configuration directory, and warnings
   about unsaved changes when creating/opening a project, closing the window,
@@ -212,8 +219,8 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
 ```
 
-The workspace has 82 tests: domain (9), scheduler (8 unit + 23 integration),
-formats (17), document (14), CLI (2), and UI logic (9). CI additionally runs
+The workspace has 93 tests: domain (9), scheduler (8 unit + 23 integration),
+formats (17), document (14), CLI (2), and UI logic (20). CI additionally runs
 GUI smoke tests on Windows, macOS, Linux X11, and Linux Wayland.
 
 ## License and Third-Party Components

@@ -11,6 +11,36 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - **Documentation**: all documentation and guides translated to English.
 
+## [0.2.4] — 2026-12-31
+
+### Added
+
+- **Custom GPUI scrollbars**: the Gantt body (one shared vertical scrollbar
+  for the task table and Gantt timeline), resource list, assignments table,
+  and inspector now use custom draggable scrollbars, including a horizontal
+  Gantt timeline scrollbar. The inspector scrollbar overlays its scrolling
+  viewport, so the thumb stays put while content scrolls; with the inspector
+  visible, workspace height stays constrained so the last table row, Gantt
+  body, and horizontal Gantt scrollbar remain reachable.
+- **Gantt calendar header**: ProjectLibre-style timescale zoom with five
+  presets (Year / Quarter, Year / Month, Month / Week, Week / Day, Day /
+  Hour). The two-tier header shows the coarser unit on top (year, month,
+  week, or day) and the finer unit below (quarter, month, week, day, or
+  six-hour ticks); in Week / Day mode the top row is split by weeks and
+  labelled with the week start date (`Month Day, Year`). The Zoom buttons
+  switch between presets, and the toolbar shows the active scale.
+- **UI tests**: date formatting with the year, scrollbar geometry and
+  dragging, inspector scrollbar stability and workspace height with a tall
+  inspector, horizontal Gantt timeline scrolling, timescale preset stepping,
+  and two-tier calendar header segments at every scale.
+
+### Changed
+
+- **Dates**: task start/finish dates in the task table, selected-task
+  inspector, and project summary/status bar now include the year.
+- **Weekends**: weekends are shaded in the Gantt header and chart body,
+  including on selected rows.
+
 ## [0.2.3] — 2026-12-30
 
 ### Added

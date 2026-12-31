@@ -70,20 +70,22 @@ and assets are not copied.
 - [x] GPUI unit tests for panel layout, splitter dragging, inspector toggling,
       and synchronized Gantt/task-table scrolling.
 
-## 0.2.4 — Scrollbars and Gantt Calendar (planned)
+## 0.2.4 — Scrollbars and Gantt Calendar (complete)
 
-The follow-up starts after `v0.2.3`:
-
-- [ ] Custom GPUI scrollbars for the task table, Gantt body, resource list,
-      assignments table, and inspector, including a draggable horizontal
-      scrollbar for the Gantt timeline.
-- [ ] Show the year in task start and finish dates (table, selected-task
+- [x] Custom GPUI scrollbars for the Gantt body (a single vertical scrollbar
+      shared with the task table), resource list, assignments table, and
+      inspector, including a draggable horizontal scrollbar for the Gantt
+      timeline.
+- [x] Show the year in task start and finish dates (table, selected-task
       inspector, and project summary where relevant).
-- [ ] Two-tier Gantt calendar header that always shows the year and month and
-      displays weekdays at every zoom level.
-- [ ] Clearly mark weekends in the Gantt header and chart body, including on
+- [x] ProjectLibre-style Gantt timescale zoom with a two-tier calendar header:
+      Year / Quarter, Year / Month, Month / Week, Week / Day, and Day / Hour
+      presets, with the coarser unit on the top row and the finer unit on the
+      bottom row; Week / Day groups the top row by weeks labelled with the
+      week start date (`Month Day, Year`).
+- [x] Clearly mark weekends in the Gantt header and chart body, including on
       selected rows.
-- [ ] Add unit/GPUI tests for the new UI behavior and synchronize
+- [x] Add unit/GPUI tests for the new UI behavior and synchronize
       `CHANGELOG.md`, `README.md`, and `docs/architecture.md`.
 
 ## 0.3.0 — Scheduling and Resources

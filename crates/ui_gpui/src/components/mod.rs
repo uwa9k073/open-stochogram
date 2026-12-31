@@ -4,6 +4,7 @@ pub(crate) mod inspector;
 pub(crate) mod recent_bar;
 pub(crate) mod resource_inspector;
 pub(crate) mod resource_list;
+pub(crate) mod scrollbar;
 pub(crate) mod status_bar;
 pub(crate) mod tabs;
 pub(crate) mod task_inspector;

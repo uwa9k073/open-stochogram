@@ -186,16 +186,37 @@ inapplicable to headless execution.
   action runs. On close, `force_close` is set and `cx.quit()` is called.
   Closing a clean window exits through `on_window_closed` → `cx.quit()`.
 - Tasks & Gantt: task table via `uniform_list` (virtualizes long lists), Gantt
-  chart via `canvas` (bars, milestones, summary tasks, weekends, dependencies,
-  critical path), vertical scrolling synchronized through
-  `UniformListScrollHandle`, zoom from 8–96 px/day and day-based panning.
+  chart via `canvas` (bars, milestones, summary tasks, dependencies, critical
+  path), vertical scrolling synchronized through `UniformListScrollHandle`,
+  ProjectLibre-style timescale presets (Year / Quarter at 4 px/day, Year /
+  Month at 8, Month / Week at 16, Week / Day at 32, Day / Hour at 96), and
+  day-based panning. The Gantt header is two-tiered: the top row shows the
+  coarser unit (year, month, week, or day) and the bottom row the finer unit
+  (quarter, month, week, day, or six-hour ticks), with labels aligned to the
+  chart body grid; the Week / Day top row groups days by week and labels each
+  cell with its week start date (`Month Day, Year`). Weekend columns are
+  shaded in the header at day-level
+  scales and in the chart body, including over selected rows. Task dates in
+  the table, selected-task inspector, and status bar include the year.
+- **Custom scrollbars**: `components/scrollbar.rs` renders interactive overlay
+  scrollbars for the Gantt body (one vertical scrollbar shared by the task
+  table and Gantt timeline), resource list, assignments table, and inspector,
+  plus a horizontal Gantt timeline scrollbar driven by `gantt_offset_days`.
+  The inspector scrollbar is a sibling overlay of the scrollable viewport, not
+  part of the scrolled content, so its track stays fixed while dragging.
+  Thumbs are painted on a `canvas` inside an interactive
+  `div` using GPUI drag events and cleared on mouse-up at the workspace root;
+  thumb geometry is computed from viewport/content extents and scroll offsets.
 - **Panel layout**: buttons above the workspace switch between Split view,
   single-panel mode, and Inspector; the inspector can be hidden/shown. Panel and
   splitter widths (`SPLITTER_WIDTH = 6`, minimums and maximums in
   `constants.rs`) are calculated by `compute_panel_layout` in `workspace.rs`
   based on window width. Splitters can be dragged using GPUI drag events,
   constrained to available space, and reset on mouse-up. Changing tabs or
-  showing the inspector from single-panel mode returns to Split view.
+  showing the inspector from single-panel mode returns to Split view. Vertical
+  flex containers use `min_h(0)` so tall inspector content cannot expand the
+  workspace below the available height and clip the last table row, Gantt
+  body, or horizontal Gantt scrollbar.
 - Right inspector: project settings, selected task, and dependencies; the
   Resources tab shows the resource list with peak loads, assignments, and the
   resource/assignment inspector.
@@ -212,7 +233,7 @@ inapplicable to headless execution.
     actions.rs       actions! and keyboard shortcut bindings
     formatting.rs    date/number parsers and value formatting
     gantt.rs         Gantt chart data, geometry, and rendering
-    constants.rs     row sizes, panel and zoom limits
+    constants.rs     row sizes and panel limits
     recent.rs        persistence for the recent-project list
     components/
       mod.rs
@@ -226,6 +247,7 @@ inapplicable to headless execution.
       resource_inspector.rs  resource and assignment sections and forms
       resource_list.rs       virtualized resource list
       assignments_table.rs   assignments table and add form
+      scrollbar.rs           custom overlay scrollbars for panels and Gantt
       status_bar.rs          status and error bar
       recent_bar.rs          recent-project panel
       unsaved_dialog.rs      unsaved-changes modal
@@ -277,11 +299,15 @@ inapplicable to headless execution.
 - `app`: 14 tests (commands, undo/redo, dirty state, open/save, format
   dispatcher, legacy `.mpp`).
 - `cli`: 2 tests (argument parsing and headless `check`/`export`).
-- `ui_gpui`: 9 unit tests (parsers, Gantt geometry/data, constraint cycle,
-  recent projects, panel layout and width limits, inspector toggling, splitter
-  dragging, Gantt scrolling synchronized with the last task-table row).
+- `ui_gpui`: 20 unit tests (parsers, date formatting with year, Gantt
+  geometry/data, timescale presets and two-tier calendar header segments,
+  scrollbar thumb metrics and dragging for vertical panels, inspector, and
+  horizontal Gantt timeline, inspector scrollbar stability and tall-inspector
+  layout bounds, constraint cycle, recent projects, panel layout and width
+  limits, inspector toggling, splitter dragging, Gantt scrolling synchronized
+  with the last task-table row).
 
-There are 82 tests in total. `cargo fmt --all --check`,
+There are 93 tests in total. `cargo fmt --all --check`,
 `cargo test --locked --workspace`,
 `cargo clippy --locked --workspace --all-targets -- -D warnings`, and
 `RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps` pass
