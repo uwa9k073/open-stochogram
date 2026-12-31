@@ -97,7 +97,7 @@ pub(crate) fn toggle_inspector_visibility(
 }
 
 impl AppView {
-    pub(crate) fn render_main(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+    pub(crate) fn render_main(&mut self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         div()
             .flex()
             .flex_col()
@@ -243,15 +243,18 @@ impl AppView {
         .clamp(MIN_INSPECTOR_WIDTH, MAX_INSPECTOR_WIDTH)
     }
 
-    fn render_panel_content(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_panel_content(&mut self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let available_width = window.viewport_size().width.as_f32();
         let layout = self.panel_layout(available_width);
         let left_width = layout.left_width;
         let inspector_width = layout.inspector_width;
+        let main_width = layout.main_width;
+        let tab = self.tab;
+        let panel_focus = self.panel_focus;
 
-        let focused_panel = match (self.tab, self.panel_focus) {
+        let focused_panel = match (tab, panel_focus) {
             (Tab::Gantt, Some(PanelFocus::TaskTable)) => Some(self.render_task_table(cx)),
-            (Tab::Gantt, Some(PanelFocus::Gantt)) => Some(self.render_gantt(cx)),
+            (Tab::Gantt, Some(PanelFocus::Gantt)) => Some(self.render_gantt(available_width, cx)),
             (Tab::Resources, Some(PanelFocus::ResourceList)) => Some(self.render_resource_list(cx)),
             (Tab::Resources, Some(PanelFocus::Assignments)) => Some(self.render_assignments(cx)),
             (_, Some(PanelFocus::Inspector)) => Some(self.render_inspector(cx)),
@@ -264,16 +267,18 @@ impl AppView {
                 .flex_row()
                 .flex_1()
                 .min_w(px(0.))
+                .min_h(px(0.))
                 .h_full()
                 .child(panel);
         }
 
-        let panels = match self.tab {
+        let panels = match tab {
             Tab::Gantt => div()
                 .flex()
                 .flex_row()
                 .flex_1()
                 .min_w(px(0.))
+                .min_h(px(0.))
                 .h_full()
                 .child(
                     div()
@@ -285,12 +290,13 @@ impl AppView {
                         .child(self.render_task_table(cx)),
                 )
                 .child(self.render_splitter(SplitterKind::TaskTable, left_width, cx))
-                .child(self.render_gantt(cx)),
+                .child(self.render_gantt(main_width, cx)),
             Tab::Resources => div()
                 .flex()
                 .flex_row()
                 .flex_1()
                 .min_w(px(0.))
+                .min_h(px(0.))
                 .h_full()
                 .child(
                     div()
@@ -310,6 +316,7 @@ impl AppView {
             .flex_row()
             .flex_1()
             .min_w(px(0.))
+            .min_h(px(0.))
             .h_full()
             .child(panels);
         if self.show_inspector {
@@ -319,6 +326,7 @@ impl AppView {
                     div()
                         .w(px(inspector_width))
                         .flex_shrink_0()
+                        .min_h(px(0.))
                         .h_full()
                         .child(self.render_inspector(cx)),
                 )
@@ -420,7 +428,9 @@ impl Render for AppView {
             .on_action(cx.listener(Self::action_zoom_out))
             .on_action(cx.listener(Self::action_quit))
             .capture_any_mouse_up(cx.listener(|this, _: &MouseUpEvent, _window, cx| {
-                if this.splitter_drag_start.take().is_some() {
+                let splitter_ended = this.splitter_drag_start.take().is_some();
+                let scrollbar_ended = this.scrollbar_drag.take().is_some();
+                if splitter_ended || scrollbar_ended {
                     cx.notify();
                 }
             }))

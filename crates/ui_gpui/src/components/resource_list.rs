@@ -3,6 +3,7 @@ use std::ops::Range;
 use gpui::{ClickEvent, Context, FontWeight, div, prelude::*, px, rgb, uniform_list};
 
 use crate::app::AppView;
+use crate::components::scrollbar::ScrollbarKind;
 use crate::constants::{HEADER_HEIGHT, ROW_HEIGHT};
 
 impl AppView {
@@ -174,6 +175,7 @@ impl AppView {
                     .w_full()
                     .track_scroll(&self.resource_scroll),
                 )
+                .child(self.render_scrollbar(ScrollbarKind::ResourceList, cx))
                 .into_any_element()
         };
 

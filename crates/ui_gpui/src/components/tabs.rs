@@ -2,7 +2,6 @@ use gpui::{ClickEvent, Context, FontWeight, div, prelude::*, px, rgb};
 
 use crate::app::{AppView, Tab};
 use crate::components::widgets::{btn, primary_btn};
-use crate::constants::{GANTT_MAX_PPD, GANTT_MIN_PPD};
 
 impl AppView {
     pub(crate) fn render_tabs(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -66,8 +65,9 @@ impl AppView {
                         .text_size(px(11.))
                         .text_color(rgb(0x64748B))
                         .child(format!(
-                            "Timeline: {:.0} px/day · start {}",
-                            self.gantt_pixels_per_day,
+                            "Timeline: {} · {:.0} px/day · start {}",
+                            self.gantt_scale.label(),
+                            self.gantt_scale.pixels_per_day(),
                             self.gantt_offset_days.round()
                         )),
                 )
@@ -105,14 +105,12 @@ impl AppView {
     }
 
     pub(crate) fn zoom_in(&mut self, cx: &mut Context<Self>) {
-        self.gantt_pixels_per_day =
-            (self.gantt_pixels_per_day * 1.25).clamp(GANTT_MIN_PPD, GANTT_MAX_PPD);
+        self.gantt_scale = self.gantt_scale.zoom_in();
         cx.notify();
     }
 
     pub(crate) fn zoom_out(&mut self, cx: &mut Context<Self>) {
-        self.gantt_pixels_per_day =
-            (self.gantt_pixels_per_day / 1.25).clamp(GANTT_MIN_PPD, GANTT_MAX_PPD);
+        self.gantt_scale = self.gantt_scale.zoom_out();
         cx.notify();
     }
 }

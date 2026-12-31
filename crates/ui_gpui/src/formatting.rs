@@ -10,7 +10,7 @@ pub(crate) fn fmt_dt(dt: NaiveDateTime) -> String {
 }
 
 pub(crate) fn fmt_short_dt(dt: NaiveDateTime) -> String {
-    dt.format("%b %d %H:%M").to_string()
+    dt.format("%b %d, %Y %H:%M").to_string()
 }
 
 pub(crate) fn fmt_minutes(minutes: i64) -> String {
