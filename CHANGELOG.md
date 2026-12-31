@@ -5,12 +5,6 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Changed
-
-- **Documentation**: all documentation and guides translated to English.
-
 ## [0.2.4] — 2026-12-31
 
 ### Added
@@ -36,6 +30,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Documentation**: all documentation and guides translated to English.
 - **Dates**: task start/finish dates in the task table, selected-task
   inspector, and project summary/status bar now include the year.
 - **Weekends**: weekends are shaded in the Gantt header and chart body,
